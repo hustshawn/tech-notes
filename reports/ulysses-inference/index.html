@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ulysses · 长序列推理中的序列并行</title>
+<script>
+function preferredLanguage(languages) {
+  for (const tag of languages) {
+    const base = tag.toLowerCase().split('-')[0];
+    if (base === 'zh') return 'zh-CN';
+    if (base === 'en') return 'en';
+  }
+  return 'en';
+}
+document.documentElement.lang = preferredLanguage(navigator.languages?.length ? navigator.languages : [navigator.language || 'en']);
+</script>
+<style>
+:root{--ink:#101f3c;--text:#32445f;--muted:#526783;--blue:#225cda;--line:#dce5f1;--mist:#f3f7fd;--paper:#fff;color-scheme:light}
+:lang(zh-CN) .en,html[lang="en"] .zh,[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.75 "Avenir Next","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{text-decoration:none}
+a:hover{color:var(--blue)}
+:focus-visible{outline:3px solid #3275ed;outline-offset:4px}
+::selection{background:#dceaff}
+h1,h2,h3,p,figure,ol,ul,dl,dd{margin:0}
+h1,h2,h3{line-height:1.26;letter-spacing:-.035em;text-wrap:balance}
+p,dd,td{color:var(--text);text-wrap:pretty}
+b,strong{color:var(--ink);font-weight:650}
+.wrap{width:min(1160px,88%);margin:auto}
+header .wrap,.brand,nav,.switch,.toolbar,.play,.dimensions,.readout,.intro,.mode,.options,.source a,footer .wrap{display:flex;align-items:center}
+header{border-bottom:1px solid var(--line)}
+header .wrap{height:70px;justify-content:space-between;gap:20px}
+.brand{font-size:18px;font-weight:680;gap:11px;letter-spacing:-.025em}
+.brand svg{width:32px;height:34px}
+nav{gap:clamp(23px,3.2vw,48px);font-weight:550;font-size:14px;color:#415472}
+.switch,.options{border-radius:10px;background:#eff3f9;padding:4px;gap:2px;font-size:14px;line-height:1.4;font-weight:600;color:var(--muted)}
+.switch button,.options button{border-radius:7px;padding:6px 13px;transition:background-color .18s,color .18s}
+button:hover{color:var(--blue)}
+.switch [aria-pressed="true"],.options [aria-pressed="true"]{background:white;box-shadow:0 1px 5px #27477324;color:var(--blue)}
+.hero{position:relative;isolation:isolate;background:linear-gradient(108deg,#f6f9ff,#eff5ff 70%,#f2f7ff);border-bottom:1px solid var(--line)}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#a9bfde 0.8px,transparent 1px) center / 17px 17px;opacity:.58;mask-image:linear-gradient(90deg,transparent 25%,black 69%,#0007)}
+.hero .wrap{display:grid;grid-template-columns:44fr 56fr;align-items:center;gap:2.5%;padding:clamp(46px,4vw,64px) 0}
+h1{font-family:"Helvetica Neue",Arial,sans-serif;font-size:clamp(72px,6.65vw,96px);line-height:1.05;letter-spacing:-.043em;font-weight:720}
+.subtitle{display:block;font:650 clamp(24px,2.25vw,34px)/1.32 "Avenir Next","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.029em;margin-top:13px}
+.hero p{font-size:clamp(16px,1.28vw,18px);line-height:1.85;margin-top:21px;max-width:26em}
+.hero figure{width:100%}
+#exchange{display:block;width:100%;overflow:visible}
+figcaption{display:grid;grid-template-columns:37.5% 37.5%;justify-content:space-between;text-align:center;font-size:16px;font-weight:630;color:#203b63;margin-top:6px;line-height:1.4}
+section{padding-block:55px}
+#flow{padding-top:46px}
+.toolbar{justify-content:space-between;gap:20px}
+h2{font-size:clamp(26px,2.3vw,34px);font-weight:680}
+.lead{margin-top:10px;color:var(--muted);max-width:78ch}
+.play{flex:none;gap:9px;justify-content:center;padding:10px 19px;border-radius:10px;background:var(--blue);color:white;font-size:15px;font-weight:600;line-height:1.5;box-shadow:0 2px 4px #15346a15}
+.play:hover{color:white;background:#124bc8}
+.play svg{width:16px;height:16px;fill:currentColor}
+.play .pauseIcon,.play.running .startIcon{display:none}
+.play.running .pauseIcon{display:block}
+.demo{margin-top:24px;border:1px solid #d5e0ef;border-radius:19px;overflow:hidden}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f6f8fc;border-bottom:1px solid var(--line)}
+.steps button{display:flex;gap:12px;align-items:center;justify-content:center;position:relative;padding:17px 6px;font-size:16px;line-height:1.4;color:#52647e;font-weight:590}
+.steps button:focus-visible{outline-offset:-4px}
+.steps button+button:before{content:"";position:absolute;width:1px;left:0;height:24px;background:var(--line)}
+.steps button:hover{background:#edf3fd}
+.steps i{font-size:14px;line-height:26px;width:26px;border-radius:50%;background:#e5ebf5;color:#4c617e;font-weight:650;font-style:normal}
+.steps [aria-pressed="true"]{color:#164fc9;background:#ebf2ff;box-shadow:inset 0 -3px var(--blue)}
+.steps [aria-pressed="true"] i{background:var(--blue);color:white}
+.demoBody{display:grid;grid-template-columns:1.64fr 1fr;padding:34px 36px;align-items:center;gap:36px}
+#matrix{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:10px;align-items:stretch;font-variant-numeric:tabular-nums}
+.gpu{font-weight:650;font-size:15px;align-self:center;padding-right:9px}
+.blue{--dark:#164eb2;--edge:#a5c6ff;--light:#deebff}
+.violet{--dark:#6333b9;--edge:#c9b1f9;--light:#ede4ff}
+.green{--dark:#056c65;--edge:#8cddd0;--light:#d3f6ef}
+.orange{--dark:#984915;--edge:#ffc691;--light:#ffecd8}
+.tile{border:1px solid var(--edge);color:var(--dark);background:var(--light);display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;font-weight:600;line-height:1.25;height:48px;border-radius:7px}
+.tile small{font-size:inherit;font-weight:500}
+.tile small:before{content:"";border-left:1px solid var(--edge);margin-right:9px}
+#matrix.computing .tile{border-color:var(--dark);box-shadow:inset 0 0 0 1px var(--edge)}
+.legend{font-size:13px;color:var(--muted);margin-top:16px;line-height:1.6;text-align:center}
+.details{padding-left:33px;border-left:1px solid var(--line)}
+.details h3{font-size:22px;margin-bottom:10px}
+.details p{font-size:15px}
+.readout{flex-wrap:wrap;margin-top:17px;gap:6px 14px;font-size:14px;color:var(--muted)}
+.readout b{font-size:16px;color:#1c55cc}
+.explain{display:flex;align-items:center;gap:5%;margin-top:30px}
+.equation{font:italic 21px/1.6 Georgia,"Times New Roman",serif;color:#234a93;white-space:nowrap}
+.equation span{font-style:normal}
+.explain p{font-size:15px}
+.mist{background:#f5f8fe;border-block:1px solid var(--line)}
+.intro{align-items:flex-start;gap:7%;justify-content:space-between}
+.intro>div:first-child{flex:0 0 37%}
+.intro p{margin-top:17px}
+.intro>div+div{flex:1}
+.mode{justify-content:space-between;gap:10px;margin-top:25px;font-size:15px;font-weight:600}
+.options{padding:4px;background:#e6edf9}
+.options button{min-width:40px}
+table{width:100%;border-collapse:collapse;text-align:left;line-height:1.5;font-size:15px}
+th,td{padding:15px 12px;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-weight:620}
+thead th{color:var(--muted);font-size:14px}
+th:first-child{padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+.numbers th,.numbers td{padding-block:11px}
+.numbers td,.numbers th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.numbers td:last-child,.numbers thead th:last-child{color:#164fca;font-weight:650}
+.note{font-size:14px;color:var(--muted);line-height:1.75}
+.intro .note{margin-top:15px}
+details{margin-top:16px;color:var(--text);font-size:14px}
+summary{cursor:pointer;font-weight:600;color:var(--blue)}
+details p{margin-top:8px!important}
+.cases{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin-top:30px}
+.cases h3{font-size:20px;letter-spacing:-.015em}
+.cases p{margin-top:10px}
+.cases svg{width:100%;height:62px;display:block;margin-bottom:20px}
+.cases .note{font-weight:600;color:#1b54c3}
+#strategies{border-top:1px solid var(--line)}
+.compare{margin-top:20px}
+.compare thead th{background:#f1f5fc;color:#324a6b}
+.compare th:first-child{padding-left:17px}
+.compare td:last-child{padding-right:14px}
+.compare tbody th{width:18%}
+.compare tbody td:nth-child(2){width:27%}
+.compare tbody td:nth-child(3){width:23%}
+.combo{display:grid;grid-template-columns:1.13fr 1fr;gap:6%;align-items:center;margin-top:38px}
+.combo h3{font-size:23px}
+.combo p{margin-top:12px}
+.nodes{background:var(--mist);padding:24px;border-radius:14px;text-align:center;font-size:14px;font-weight:600;color:#254e95}
+.node{display:grid;grid-template-columns:auto repeat(8,1fr);grid-gap:5px;align-items:center}
+.node span{padding-right:6px}
+.node i{border-radius:4px;font-style:normal;background:#2764da;color:white;font-size:12px;line-height:2.4}
+.node{margin:7px 0}
+.ring+.node i{background:#674ac6}
+.ring{margin:9px 0 9px 12%;color:#526783}
+.sources{padding:38px 0 28px;background:var(--mist)}
+.sources h2{font-size:22px}
+.sources ol{display:grid;grid-template-columns:1fr 1fr;column-gap:6%;list-style:none;padding:0;margin-top:13px}
+.source a{justify-content:space-between;gap:12px;padding:12px 0;font-size:15px;font-weight:600;color:#285298}
+.source a:hover{text-decoration:underline}
+.source svg{width:16px;height:16px;flex:none}
+footer{background:var(--mist);color:var(--muted);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);justify-content:space-between;padding:19px 0 27px}
+.printOnly{display:none}
+@media(max-width:1120px){
+  .demoBody{padding:28px;gap:26px;grid-template-columns:1.57fr 1fr}
+  .details{padding-left:24px}
+  .tile{flex-direction:column;gap:2px;height:56px;font-size:13px}
+  .tile small:before{display:none}
+  .gpu{font-size:14px;padding:0}
+  .intro{gap:5%}
+  .intro>div:first-child{flex-basis:40%}
+  html[lang="en"] .mode{flex-wrap:wrap}
+  .cases{gap:3%}
+}
+@media(max-width:900px){
+  .wrap{width:91%}
+  nav{gap:16px;font-size:13px}
+  .hero .wrap{gap:1%}
+  h1{font-size:66px}
+  .subtitle{font-size:23px}
+  .hero p{font-size:15px}
+  figcaption{font-size:14px}
+  .demoBody{grid-template-columns:1.35fr 1fr;gap:22px;padding:22px}
+  .details{padding-left:20px}
+  .details h3{font-size:19px}
+  .steps button{font-size:14px;gap:7px}
+  #matrix{gap:6px}
+  .explain{display:block}
+  .equation{margin-bottom:9px}
+  .intro{display:block}
+  .intro p{margin-top:11px}
+  .mode{justify-content:flex-start;gap:25px;margin:18px 0 8px}
+  .combo{grid-template-columns:1fr;gap:20px}
+  .nodes{max-width:510px;width:100%;justify-self:center}
+  .cases{display:block}
+  .cases article+article{margin-top:34px}
+  .cases svg{width:240px;height:48px;margin-bottom:12px}
+}
+@media(max-width:760px){
+  nav{display:none}
+  .wrap{width:90%}
+  header .wrap{height:60px}
+  .brand{font-size:16px;gap:8px}
+  .brand svg{width:28px;height:30px}
+  .switch button{padding:5px 10px;font-size:13px}
+  .hero .wrap{grid-template-columns:1fr;padding:32px 0;gap:24px}
+  .hero:before{mask-image:linear-gradient(transparent 25%,#0009)}
+  .hero p{max-width:none;margin-top:13px;line-height:1.77}
+  .hero figure{max-width:500px;justify-self:center}
+  .subtitle{margin-top:8px;font-size:clamp(21px,4.7vw,26px)}
+  h1{font-size:clamp(55px,12vw,70px)}
+  figcaption{font-size:13px;grid-template-columns:38% 38%}
+  section,#flow{padding-block:36px}
+  h2{font-size:24px}
+  .lead{font-size:14px;margin-top:8px}
+  .demo{border-radius:14px;margin-top:18px}
+  .demoBody{grid-template-columns:1fr;padding:20px 16px}
+  .details{padding:19px 0 0;border:0;border-top:1px solid var(--line)}
+  .steps button{flex-direction:column;gap:6px;font-size:13px;padding:13px 3px;justify-content:flex-start}
+  .steps i{width:22px;line-height:22px;font-size:12px}
+  .steps button+button:before{height:45%;top:26%}
+  .play{font-size:13px;padding:9px 12px;gap:5px}
+  .play svg{width:13px}
+  .readout{margin-top:10px}
+  .toolbar{gap:12px;align-items:flex-start;display:grid;grid-template-columns:1fr auto}
+  .toolbar>div{display:contents}
+  .toolbar h2{align-self:center}
+  .toolbar .lead{grid-column:1/-1;grid-row:2;margin:0}
+  .toolbar button{align-self:center}
+  .explain{margin-top:21px}
+  .equation{font-size:19px}
+  .mode{gap:12px;flex-wrap:wrap}
+  .options button{min-width:36px;padding:6px 9px}
+  .compare,.compare tbody,.compare tr,.compare td,.compare tbody th{display:block;width:100%!important}
+  .compare thead{display:none}
+  .compare tr{border-bottom:1px solid var(--line);padding-bottom:14px}
+  .compare tbody th{border:0;padding:14px 0 4px;color:#194da9;font-size:17px}
+  .compare td{display:grid;grid-template-columns:27% 1fr;gap:10px;padding:5px 0;border:0}
+  .compare td:before{content:attr(data-zh);color:var(--muted);font-size:14px}
+  html[lang="en"] .compare td:before{content:attr(data-en)}
+  .sources ol{grid-template-columns:1fr}
+  .numbers{font-size:14px}
+  .numbers th,.numbers td{padding-inline:4px}
+  .numbers th:first-child{padding-left:0}
+  .nodes{padding:18px 12px}
+  .node{gap:3px}
+  .node span{padding-right:3px}
+  .ring{font-size:13px}
+  .combo{margin-top:30px}
+}
+@media(max-width:480px){
+  .gpu{font-size:12px}
+  .tile{font-size:12px;height:50px}
+  #matrix{gap:5px}
+  .demoBody{padding:16px 11px}
+  .details{padding-inline:3px}
+  .legend{font-size:12px;margin-top:11px}
+  .toolbar h2{font-size:21px}
+  .steps button{font-size:12px}
+  .numbers thead th,.numbers th{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{
+  @page{margin:14mm;size:A4}
+  body{font-size:10pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap{width:100%}
+  header,footer,.demo,.play,.options,.mode,summary{display:none}
+  .hero .wrap{display:grid;grid-template-columns:44fr 56fr;gap:14px;padding:20px 12px}
+  .hero p,figcaption,.note,td,th,.lead,.explain p,.source a{font-size:9pt!important}
+  h1{font-size:34pt}
+  .subtitle{font-size:15pt}
+  h2{font-size:16pt}
+  .printOnly{display:block}
+  ol.printOnly{padding-left:20px;margin:10px 0}
+  .printOnly li{margin-block:5px}
+  section,#flow,.sources{padding:17px 0}
+  .explain,.combo{display:block;margin-top:12px}
+  .equation{font-size:13pt}
+  #scenarios{break-before:page}
+  .cases{display:block;margin-top:10px}
+  .cases h3,.combo h3{font-size:12pt}
+  .cases svg,.nodes{display:none}
+  .cases article+article{margin-top:10px}
+  .cases p,.combo p{margin-top:4px}
+  table.compare{display:table}
+  .compare thead{display:table-header-group}
+  .compare tbody{display:table-row-group;width:auto!important}
+  .compare tr{display:table-row}
+  .compare td,.compare tbody th{display:table-cell;width:auto!important}
+  .compare td:before{display:none}
+  .compare{margin-top:10px}
+  .numbers th,.numbers td,.compare th,.compare td{padding:5px}
+  .sources ol{display:grid;grid-template-columns:1fr 1fr;margin-top:4px}
+  .source a{padding:4px 0}
+  article,table,.combo,.sources{break-inside:avoid}
+}
+</style>
+</head>
+<body id="top">
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="#244ac0" d="m1 24 17 9 17-9v4l-17 8-17-8z"/>
+        <path fill="#3475ef" d="m1 16 17 9 17-9v5l-17 9-17-9z"/>
+        <path fill="#6f9ffa" d="M1 10 18 1l17 9-17 9z"/>
+        <path fill="#265bdb" d="m1 10 17 9 17-9v4l-17 9-17-9z"/>
+      </svg>
+      <span class="zh">推理技术笔记</span><span class="en">Inference notes</span>
+    </a>
+    <nav>
+      <a href="#flow"><span class="zh">工作原理</span><span class="en">How it works</span></a>
+      <a href="#scale"><span class="zh">计算与通信</span><span class="en">Cost</span></a>
+      <a href="#scenarios"><span class="zh">推理场景</span><span class="en">Use cases</span></a>
+      <a href="#strategies"><span class="zh">并行策略</span><span class="en">Strategies</span></a>
+    </nav>
+    <div class="switch" role="group" aria-label="语言 / Language">
+      <button data-lang="zh-CN" lang="zh-CN">中文</button>
+      <button data-lang="en" lang="en">EN</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Ulysses<span class="subtitle zh">长序列推理中的序列并行</span><span class="subtitle en">Sequence parallelism for long-context inference</span></h1>
+        <p class="zh">微软 DeepSpeed 团队提出的 Ulysses 让多张 GPU 分担一条长序列的注意力计算。第一次 All-to-All 让每张卡拿到完整序列，只负责部分注意力头。第二次交换把结果送回原来的序列分片。</p>
+        <p class="en">Microsoft’s DeepSpeed team developed Ulysses to split attention for a long sequence across GPUs. The first all-to-all gives each GPU the full sequence for a subset of heads. A second exchange returns the outputs to their original token groups.</p>
+      </div>
+      <figure>
+        <svg id="exchange" viewBox="0 0 680 316" aria-hidden="true"></svg>
+        <figcaption><span class="zh">按序列切分</span><span class="en">Split by token</span><span class="zh">按注意力头切分</span><span class="en">Split by head</span></figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section id="flow" class="wrap">
+    <div class="toolbar">
+      <div>
+        <h2 class="zh">数据如何在 GPU 间流动？</h2><h2 class="en">How data moves between GPUs</h2>
+        <p class="lead zh">以 4 张 GPU、16 个 Token 和 8 个注意力头为例。选择步骤，追踪同一组 Token 的去向。</p>
+        <p class="lead en">Follow 16 tokens and 8 attention heads across 4 GPUs. Pick a step to trace each group of tokens.</p>
+      </div>
+      <button id="play" class="play">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path class="startIcon" d="M3 2Q3 0 5 1L14 7Q15 8 14 9L5 15Q3 16 3 14Z"/><path class="pauseIcon" d="M2 1h4v14H2zM10 1h4v14h-4z"/></svg>
+        <span class="zh">播放演示</span><span class="en">Play demo</span>
+      </button>
+    </div>
+    <div class="demo">
+      <div class="steps" role="group">
+        <button><i>1</i><span class="zh">序列切分</span><span class="en">Split tokens</span></button>
+        <button><i>2</i><span class="zh">第一次交换</span><span class="en">All-to-all</span></button>
+        <button><i>3</i><span class="zh">本地注意力</span><span class="en">Attention</span></button>
+        <button><i>4</i><span class="zh">第二次交换</span><span class="en">Return outputs</span></button>
+      </div>
+      <div class="demoBody">
+        <div>
+          <div id="matrix" aria-hidden="true"></div>
+          <p class="legend zh">T 表示 Token 编号，H 表示头编号。颜色标识 Token 最初所在的 GPU。</p>
+          <p class="legend en">T and H are token and head indices. Color tracks each token’s original GPU.</p>
+        </div>
+        <div class="details" aria-live="polite" aria-atomic="true">
+          <div class="stepText">
+            <h3 class="zh">每张卡处理一段序列</h3><h3 class="en">One token range per GPU</h3>
+            <p class="zh">GPU 0 负责 T0–3，计算这 4 个 Token 在全部 8 个头上的查询（Q）、键（K）和值（V）。其他 GPU 分别处理剩下三段。此时，每张卡都只看得到本地的 Token。</p>
+            <p class="en">GPU 0 projects tokens T0–3 into queries (Q), keys (K) and values (V) for all 8 heads. The other GPUs do the same for the remaining three ranges. Each GPU can see only its own tokens.</p>
+          </div>
+          <div class="stepText" hidden>
+            <h3 class="zh">把同一组头送到同一张卡</h3><h3 class="en">Gather each head group</h3>
+            <p class="zh">每张卡把 Q、K、V 按头分成 4 组，留下一组，发出另外三组。GPU 0 收齐 T0–15 的 H0–1，GPU 1 收齐 H2–3，依此类推。</p>
+            <p class="en">Each GPU splits Q, K and V into four head groups. It keeps one group and sends the other three to peers. GPU 0 now holds H0–1 for T0–15, GPU 1 holds H2–3, and so on.</p>
+          </div>
+          <div class="stepText" hidden>
+            <h3 class="zh">每个头都能看到完整序列</h3><h3 class="en">Compute each head locally</h3>
+            <p class="zh">GPU 0 独立计算 H0–1 的注意力，其他卡同时计算各自的头。每个头都有完整的 K 和 V，可直接使用 FlashAttention。因果掩码仍会屏蔽未来的 Token。</p>
+            <p class="en">GPU 0 computes attention for H0–1 as its peers work on the other heads. Each head has the full K and V sequence, so a local kernel such as FlashAttention can apply the original mask, including causal masking.</p>
+          </div>
+          <div class="stepText" hidden>
+            <h3 class="zh">把各个头的输出送回原卡</h3><h3 class="en">Return the head outputs</h3>
+            <p class="zh">各卡按 Token 把注意力输出发回去。GPU 0 再次持有 T0–3 的全部 8 个头，这次拿到的是计算结果。接着拼接各个头的输出，做输出投影，再进入后续网络层。</p>
+            <p class="en">The GPUs exchange attention outputs by token range. GPU 0 again holds all 8 heads for T0–3, now with the computed values. It concatenates the heads and applies the output projection before the next layers.</p>
+          </div>
+          <div class="readout"><span class="zh">每张 GPU</span><span class="en">Per GPU</span><b id="shape"></b></div>
+        </div>
+      </div>
+    </div>
+    <ol id="paperSteps" class="printOnly"></ol>
+    <div class="explain">
+      <div class="equation"><span>Attention</span> = <span>softmax</span>(QKᵀ / √d) V</div>
+      <p class="zh">重排为什么不改变结果？在标准多头注意力中，各个头独立计算，输出投影才会混合不同头的信息。只要每个头拿到相同的 Q、K、V 并沿用原有掩码，就能完成相同的运算。式中 d 为单个头的维度，掩码已省略。</p>
+      <p class="en">In standard multi-head attention, each head evaluates this expression independently. The output projection mixes the heads later. Here d is the head dimension and the mask is omitted. Preserving each head’s Q, K, V and mask preserves the attention operation.</p>
+    </div>
+  </section>
+  <section id="scale" class="mist">
+    <div class="wrap intro">
+      <div>
+        <h2 class="zh">128K 序列的计算与通信</h2><h2 class="en">The cost of a 128K sequence</h2>
+        <p class="zh">稠密注意力需要比较 Token 对。序列从 8K 增至 128K，长度变为 16 倍，注意力矩阵的元素数变为 256 倍。Ulysses 把这些计算分给多张卡，同时引入两轮数据交换。</p>
+        <p class="en">Dense attention compares pairs of tokens. Going from 8K to 128K makes the sequence 16 times longer and the score matrix 256 times larger. Ulysses spreads that work across GPUs at the cost of two data exchanges.</p>
+        <div class="mode">
+          <span class="zh">GPU 数量</span><span class="en">GPU count</span>
+          <div class="options" role="group" aria-label="GPU">
+            <button>2</button><button>4</button><button>8</button><button>16</button><button>32</button>
+          </div>
+        </div>
+        <p class="note zh">假设批大小为 1，序列长 131,072，标准多头注意力有 32 个头，每头 128 维，数据为 BF16。按头均分，权重在各卡上保留完整副本。</p>
+        <p class="note en">Assume batch size 1, 131,072 tokens, 32 standard attention heads, 128 dimensions per head and BF16. Heads split evenly and every GPU holds a full copy of the weights.</p>
+      </div>
+      <div>
+        <table class="numbers">
+          <thead><tr><th><span class="zh">每张 GPU 的工作量</span><span class="en">Per GPU</span></th><th><span class="zh">单卡基准</span><span class="en">1 GPU</span></th><th id="count"></th></tr></thead>
+          <tbody aria-live="polite">
+            <tr><th><span class="zh">交换前的 Token 数</span><span class="en">Tokens before exchange</span></th><td>128K</td><td id="tokens"></td></tr>
+            <tr><th><span class="zh">注意力阶段的 Token 数</span><span class="en">Tokens in attention</span></th><td>128K</td><td>128K</td></tr>
+            <tr><th><span class="zh">本地计算的头数</span><span class="en">Heads in attention</span></th><td>32</td><td id="heads"></td></tr>
+            <tr><th><span class="zh">注意力计算占比</span><span class="en">Share of attention work</span></th><td>100%</td><td id="share"></td></tr>
+            <tr><th><span class="zh">Q、K、V 合计大小</span><span class="en">Combined Q, K, V size</span></th><td>3,072 MiB</td><td id="qkv"></td></tr>
+            <tr><th><span class="zh">每层向其他卡发送的数据</span><span class="en">Sent to peers per layer</span></th><td>0 MiB</td><td id="sent"></td></tr>
+          </tbody>
+        </table>
+        <p class="note zh">表中为理论值。每张卡的计算占比不能直接换算成端到端加速倍数，实际延迟还取决于互联带宽、通信启动开销和算子效率。</p>
+        <p class="note en">These are estimates. The work fraction alone cannot predict speedup. Interconnect bandwidth, collective startup time and kernel efficiency all affect end-to-end latency.</p>
+        <details>
+          <summary><span class="zh">张量形状与通信量怎么算？</span><span class="en">Check the shapes and byte counts</span></summary>
+          <p class="zh">设序列长度为 S，头数为 H，GPU 数为 P。省略批维后，每个 Q、K、V 的形状从 [S/P, H, d] 变为 [S, H/P, d]。注意力输出按反方向重排。</p>
+          <p class="en">Let S be sequence length, H the head count and P the GPU count. Omitting the batch axis, Q, K and V each move from [S/P, H, d] to [S, H/P, d]. Attention output takes the reverse path.</p>
+          <p class="zh">单个完整张量大小 M = S × H × d × 2 字节 = 1,024 MiB。每卡持有 3M/P 的 Q、K、V。第一轮发出 Q、K、V 的远端分块，第二轮发出输出的远端分块，合计每卡发送 4M/P × (1 − 1/P)。只计一次前向传播，排除本地拷贝、接收量和协议开销。</p>
+          <p class="en">One full tensor occupies M = S × H × d × 2 bytes = 1,024 MiB. Each GPU holds 3M/P of Q, K and V. The first exchange sends their remote blocks and the second sends the remote output blocks, totaling 4M/P × (1 − 1/P) per GPU per forward pass. This excludes local copies, receives and protocol overhead.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+  <section id="scenarios" class="wrap">
+    <h2 class="zh">哪些推理场景更受益？</h2><h2 class="en">Where does Ulysses help?</h2>
+    <div class="cases">
+      <article>
+        <svg data-chart="prefill" viewBox="0 0 280 56" preserveAspectRatio="xMinYMid meet" aria-hidden="true"></svg>
+        <h3><span class="zh">长提示词预填充</span><span class="en">Long prompts</span> · Prefill</h3>
+        <p class="zh">模型一次处理大量输入 Token，许多查询可以并行计算。长提示词更有机会抵消两次交换的成本，从而缩短首个 Token 的等待时间。</p>
+        <p class="en">Many input tokens produce queries at once. A long prompt can provide enough parallel work to offset both exchanges and reduce the wait for the first output token.</p>
+        <p class="note zh">观察首 Token 延迟（TTFT）</p><p class="note en">Measure time to first token (TTFT)</p>
+      </article>
+      <article>
+        <svg data-chart="decode" viewBox="0 0 280 56" preserveAspectRatio="xMinYMid meet" aria-hidden="true"></svg>
+        <h3><span class="zh">逐 Token 解码</span><span class="en">Generation</span> · Decode</h3>
+        <p class="zh">常规自回归解码中，每个请求每步通常只有一个新查询位置。即使 KV 缓存很长，经典 Ulysses 也很难按查询位置均分工作，通信延迟可能抵消收益。</p>
+        <p class="en">In ordinary autoregressive decoding, a request usually adds one query position per step. Even with a long KV cache, classic Ulysses has few new positions to split and communication can dominate.</p>
+        <p class="note zh">观察每个输出 Token 的耗时（TPOT）</p><p class="note en">Measure time per output token (TPOT)</p>
+      </article>
+      <article>
+        <svg data-chart="video" viewBox="0 0 280 56" preserveAspectRatio="xMinYMid meet" aria-hidden="true"></svg>
+        <h3><span class="zh">视频扩散模型</span><span class="en">Video diffusion</span> · DiT</h3>
+        <p class="zh">视频压缩、分块后，时空网格产生 T × H × W 个视觉 Token。采用全局注意力的扩散 Transformer 在多个去噪步骤中反复处理整段序列，因此可反复利用序列并行。</p>
+        <p class="en">After compression and patching, a video grid yields T × H × W visual tokens. A diffusion transformer with global attention revisits the full sequence at many denoising steps, so it can use sequence parallelism repeatedly.</p>
+        <p class="note zh">观察每步去噪耗时和总生成时间</p><p class="note en">Measure step time and total generation time</p>
+      </article>
+    </div>
+  </section>
+  <section id="strategies" class="wrap">
+    <h2 class="zh">如何选择并行策略？</h2><h2 class="en">Choosing a parallel strategy</h2>
+    <p class="lead zh">先定位瓶颈。长序列会增加注意力计算量，模型权重占用显存，请求并发量则影响吞吐需求。</p>
+    <p class="lead en">Start with the bottleneck. Long sequences increase attention work, large weights consume memory and concurrent requests raise throughput requirements.</p>
+    <table class="compare">
+      <thead><tr>
+        <th><span class="zh">方法</span><span class="en">Method</span></th>
+        <th><span class="zh">切分对象</span><span class="en">What splits</span></th>
+        <th><span class="zh">主要通信</span><span class="en">Communication</span></th>
+        <th><span class="zh">适用条件</span><span class="en">When to use it</span></th>
+      </tr></thead>
+      <tbody>
+        <tr><th>Ulysses</th>
+          <td><span class="zh">序列与注意力头交替切分</span><span class="en">Tokens, then attention heads</span></td>
+          <td><span class="zh">两轮 All-to-All</span><span class="en">Two all-to-all exchanges</span></td>
+          <td><span class="zh">序列长、卡间带宽高，且头数能均分。</span><span class="en">Long sequences, fast links and evenly divisible heads.</span></td></tr>
+        <tr><th>Ring Attention</th>
+          <td><span class="zh">查询留在本地，K、V 分块传递</span><span class="en">Local queries and circulating KV blocks</span></td>
+          <td><span class="zh">环形点对点通信</span><span class="en">Point-to-point ring</span></td>
+          <td><span class="zh">希望超出头数限制继续扩展，且能让传输和分块计算重叠。</span><span class="en">Scale beyond head-count limits when block computation can overlap transfers.</span></td></tr>
+        <tr><th><span class="zh">张量并行 TP</span><span class="en">Tensor parallelism</span></th>
+          <td><span class="zh">层内权重矩阵和计算</span><span class="en">Weight matrices and operations within a layer</span></td>
+          <td><span class="zh">常用 All-Reduce 等集合通信</span><span class="en">Collectives such as all-reduce</span></td>
+          <td><span class="zh">单卡难以容纳权重，且同组设备互联较快。</span><span class="en">Weights strain device memory and fast links are available.</span></td></tr>
+        <tr><th><span class="zh">流水线并行 PP</span><span class="en">Pipeline parallelism</span></th>
+          <td><span class="zh">模型的不同层</span><span class="en">Groups of layers</span></td>
+          <td><span class="zh">跨阶段传递激活值</span><span class="en">Activations between stages</span></td>
+          <td><span class="zh">模型可分成多个阶段，且有足够的微批次维持流水线运转。</span><span class="en">Enough microbatches are available to keep multiple stages busy.</span></td></tr>
+        <tr><th><span class="zh">数据并行 DP</span><span class="en">Data parallelism</span></th>
+          <td><span class="zh">独立的请求或批次</span><span class="en">Independent requests or batches</span></td>
+          <td><span class="zh">独立推理副本通常无需逐层通信</span><span class="en">Typically none between replicas per layer</span></td>
+          <td><span class="zh">各副本可独立服务，希望提高并发吞吐量。</span><span class="en">Replicas can serve independently to increase overall throughput.</span></td></tr>
+      </tbody>
+    </table>
+    <div class="combo">
+      <div>
+        <h3 class="zh">只有 8 个 KV 头，如何用 16 张卡？</h3><h3 class="en">How can 8 KV heads use 16 GPUs?</h3>
+        <p class="zh">假设分组查询注意力（GQA）有 32 个查询头和 8 个 KV 头。在不复制或补齐头的标准均分方式下，Ulysses 并行度必须同时整除两者，因此最多为 8。</p>
+        <p class="en">Consider grouped-query attention (GQA) with 32 query heads and 8 KV heads. Without head replication or padding, the Ulysses degree must divide both counts, so the maximum is 8.</p>
+        <p class="zh">统一序列并行（USP）可以把两种方法组合起来。每台机器内的 8 张卡通过 NVLink 或 NVSwitch 做 All-to-All，两台机器上位置对应的 GPU 再通过 Ring Attention 交换 KV 块。总序列并行度为 8 × 2 = 16。</p>
+        <p class="en">Unified Sequence Parallelism (USP) combines two methods. Eight GPUs per node use NVLink or NVSwitch for all-to-all. Matching GPUs across two nodes exchange KV blocks using Ring Attention. The total sequence-parallel degree is 8 × 2 = 16.</p>
+      </div>
+      <figure class="nodes">
+        <div>Ulysses × 8</div>
+        <div class="node"><span class="zh">节点 0</span><span class="en">Node 0</span></div>
+        <div class="ring">↕ &nbsp; Ring Attention × 2 &nbsp; ↕</div>
+        <div class="node"><span class="zh">节点 1</span><span class="en">Node 1</span></div>
+        <div>Ulysses × 8</div>
+      </figure>
+    </div>
+  </section>
+  <section class="sources">
+    <div class="wrap">
+      <h2 class="zh">论文与实现</h2><h2 class="en">Papers and implementation</h2>
+      <p class="lead zh">DeepSpeed 最初为超长序列训练提出 Ulysses。xDiT 将这套方法用于扩散 Transformer 推理，并支持与 Ring Attention 组合。</p>
+      <p class="lead en">DeepSpeed introduced Ulysses for long-sequence training. xDiT applies it to diffusion transformer inference and supports combining it with Ring Attention.</p>
+      <ol>
+        <li class="source"><a href="https://arxiv.org/abs/2309.14509">DeepSpeed Ulysses · <span class="zh">长序列训练原理</span><span class="en">Long-sequence training</span></a></li>
+        <li class="source"><a href="https://arxiv.org/abs/2310.01889">Ring Attention · <span class="zh">分块注意力</span><span class="en">Blockwise attention</span></a></li>
+        <li class="source"><a href="https://arxiv.org/abs/2405.07719">USP · <span class="zh">统一序列并行</span><span class="en">Unified sequence parallelism</span></a></li>
+        <li class="source"><a href="https://arxiv.org/abs/2411.01738">xDiT · <span class="zh">扩散模型推理</span><span class="en">Diffusion inference</span></a></li>
+        <li class="source"><a href="https://github.com/xdit-project/xDiT/blob/main/docs/methods/usp.md">xDiT · <span class="zh">并行配置与头数限制</span><span class="en">Configuration and head constraints</span></a></li>
+      </ol>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><span>Ulysses</span><a href="#top"><span class="zh">回到顶部 ↑</span><span class="en">Back to top ↑</span></a></div></footer>
+<script>
+const $ = s => document.querySelector(s);
+const all = s => [...document.querySelectorAll(s)];
+const zh = () => document.documentElement.lang === 'zh-CN';
+const color = ['#367bf4','#8256dd','#08a996','#f39735'];
+
+function drawExchange() {
+  const palette = [
+    ['#91caff','#498dff','#1b64ee','#1549bb'],
+    ['#c4afff','#9e79fd','#7545dc','#5420aa'],
+    ['#79e5d6','#35cbb9','#04a899','#00756c'],
+    ['#ffda8e','#ffb351','#f28a24','#ce5f0d']
+  ];
+  let svg = '<defs><filter id="blur" x="-40%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="12"/></filter>';
+  palette.forEach((tones,i) => {
+    for (let face=0;face<3;face++) {
+      svg+='<linearGradient id="f'+i+face+'" x1="0" x2="0.9" y1="0" y2="1"><stop stop-color="'+tones[face]+'"/><stop offset="1" stop-color="'+tones[face+1]+'"/></linearGradient>';
+    }
+  });
+  svg+='</defs>';
+  for (const x of [130,553]) {
+    svg+='<path d="M'+(x-107)+' 241l107 -38 108 45-108 47Z" fill="#2c509c" opacity=".23" filter="url(#blur)"/>';
+  }
+  for(let from=0;from<4;from++) {
+    for(let to=0;to<4;to++) {
+      const y=87+from*42+to*5, end=89+to*40+from*5;
+      const path='M224 '+y+' C311 '+y+' 370 '+end+' 457 '+end;
+      svg+='<path d="'+path+'" stroke="'+color[from]+'" stroke-width="1.75" opacity=".65" fill="none"/>';
+      const t=.15+((from*3+to*7)%13)*.055, u=1-t;
+      const cx=u**3*224+3*u*u*t*311+3*u*t*t*370+t**3*457;
+      const cy=(u**3+3*u*u*t)*y+(3*u*t*t+t**3)*end;
+      svg+='<circle cx="'+cx+'" cy="'+cy+'" r="3.45" fill="'+color[from]+'" stroke="white" stroke-width="1"/>';
+    }
+  }
+  function face(i,kind,x,y,ax,ay,bx,by,cols,rows){
+    const point=(a,b)=>(x+a*ax+b*bx)+','+(y+a*ay+b*by);
+    svg+='<polygon points="'+[point(0,0),point(1,0),point(1,1),point(0,1)].join(' ')+'" fill="url(#f'+i+kind+')" stroke="#fff" stroke-opacity=".75" stroke-width="1.05" stroke-linejoin="round"/>';
+    let d='';
+    for(let c=1;c<cols;c++) d+='M'+point(c/cols,0)+'L'+point(c/cols,1);
+    for(let r=1;r<rows;r++) d+='M'+point(0,r/rows)+'L'+point(1,r/rows);
+    if(d) svg+='<path d="'+d+'" stroke="#fff" stroke-opacity=".49" stroke-width=".95"/>';
+  }
+  for (let i=3;i>=0;i--){
+    const x=13,y=74+i*42;
+    face(i,0,x,y,120,57,108,-54,8,6);
+    face(i,1,x,y,120,57,0,31,8,2);
+    face(i,2,x+120,y+57,108,-54,0,31,6,2);
+  }
+  for(let j=0;j<4;j++){
+    const x=433+j*36,y=74+j*17;
+    face(0,0,x,y,26,12,108,-54,2,6);
+    for(let i=0;i<4;i++){
+      face(i,1,x,y+i*38,26,12,0,38,2,2);
+      face(i,2,x+26,y+12+i*38,108,-54,0,38,6,2);
+    }
+  }
+  svg+='<g fill="#234573" font-weight="650" font-size="19" text-anchor="middle"><text x="338" y="46">All-to-All</text></g><path d="M298 60H376M368 54l8 6-8 6" fill="none" stroke="#32588b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>';
+  $('#exchange').innerHTML=svg;
+}
+drawExchange();
+
+for(const chart of all('[data-chart]')) {
+  let art='';
+  const type=chart.dataset.chart;
+  for(let group=0;group<4;group++){
+    if(type==='video'){
+      for(let k=0;k<3;k++) {
+        const x=3+group*71+5*k, y=2+5*k;
+        art+='<rect x="'+x+'" y="'+y+'" width="47" height="38" rx="4" stroke="'+color[group]+'" stroke-width="1.5" fill="white"/>';
+        if(k===2) for(let i=0;i<12;i++) art+='<rect x="'+(x+4+i%4*10)+'" y="'+(y+4+Math.floor(i/4)*10.5)+'" width="8.5" height="9" rx="1.4" fill="'+color[group]+'" opacity="'+(.47+.13*((i+group)%4))+'"/>';
+      }
+    } else {
+      for(let j=0;j<4;j++){
+        const active=type==='prefill'||(group===3&&j===3);
+        const x=group*71+j*16+2;
+        art+='<rect x="'+x+'" y="12" width="13" height="34" rx="3" fill="'+(active?color[type==='prefill'?group:0]:'#dce4f1')+'"/>';
+        if(active)art+='<path d="M'+(x+4)+' 20h5m-5 6h5m-5 6h5" stroke="#fff" stroke-linecap="round" stroke-width="1.4" opacity=".8"/>';
+      }
+    }
+  }
+  chart.innerHTML=art;
+}
+all('.node').forEach((row,i)=>{
+  for(let j=0;j<8;j++) row.insertAdjacentHTML('beforeend','<i>'+(8*i+j)+'</i>');
+});
+all('.source a').forEach(a=>{
+  const label=document.createElement('span');
+  label.append(...a.childNodes);
+  a.append(label);
+  a.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9" stroke="currentColor" fill="none" stroke-width="1.7"/></svg>');
+});
+const headers=all('.compare th').slice(1,4);
+all('.compare tbody tr').forEach(row=>[...row.querySelectorAll('td')].forEach((td,i)=>{
+  for(const lang of ['zh','en']) td.dataset[lang]=headers[i].querySelector('.'+lang).textContent;
+}));
+
+const matrix=$('#matrix'), tiles=[];
+for(let t=0;t<4;t++) {
+  const gpu=document.createElement('div');
+  gpu.className='gpu';
+  gpu.textContent='GPU '+t;
+  gpu.style.gridArea=(t+1)+' / 1';
+  matrix.append(gpu);
+  for(let h=0;h<4;h++){
+    const tile=document.createElement('div');
+    tile.className='tile '+['blue','violet','green','orange'][t];
+    tile.innerHTML='<span>T'+(4*t)+'–'+(4*t+3)+'</span><small>H'+(2*h)+'–'+(2*h+1)+'</small>';
+    matrix.append(tile);
+    tiles.push(tile);
+  }
+}
+const steps=all('.steps button'), descriptions=all('.stepText'), play=$('#play');
+let step=0, timer=null, degree=4;
+function showStep(next,animate=true) {
+  const move=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prev=tiles.map(tile=>tile.getBoundingClientRect());
+  step=next;
+  const splitHeads=step===1||step===2;
+  steps.forEach((button,i)=>{
+    button.setAttribute('aria-pressed',i===step);
+    descriptions[i].hidden=i!==step;
+  });
+  matrix.classList.toggle('computing',step===2);
+  tiles.forEach((tile,i)=>{
+    tile.getAnimations().forEach(a=>a.cancel());
+    const t=Math.floor(i/4), h=i%4;
+    tile.style.gridRow=1+(splitHeads?h:t);
+    tile.style.gridColumn=2+(splitHeads?t:h);
+  });
+  if(move) tiles.forEach((tile,i)=>{
+    const now=tile.getBoundingClientRect(), dx=prev[i].x-now.x, dy=prev[i].y-now.y;
+    if(dx||dy)tile.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate(0,0)'}],{duration:630,easing:'cubic-bezier(.22,.66,.21,1)'});
+  });
+  $('#shape').textContent=zh()?(splitHeads?'16 个 Token × 2 个头':'4 个 Token × 8 个头'):(splitHeads?'16 tokens × 2 heads':'4 tokens × 8 heads');
+}
+function labelPlay(){
+  play.classList.toggle('running',timer!==null);
+  $('#play .zh').textContent=timer?'暂停演示':step===3?'重新播放':step?'继续播放':'播放演示';
+  $('#play .en').textContent=timer?'Pause':step===3?'Replay':step?'Resume':'Play demo';
+}
+function stop(){
+  clearInterval(timer);
+  timer=null;
+  labelPlay();
+}
+steps.forEach((button,i)=>button.addEventListener('click',()=>{showStep(i);stop()}));
+play.addEventListener('click',()=>{
+  if(timer){ stop();return }
+  if(step===3)showStep(0);
+  timer=setInterval(()=>{
+    showStep(step+1);
+    if(step===3)stop();
+  },4200);
+  labelPlay();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+
+function scale(p){
+  degree=p;
+  all('.options button').forEach(b=>b.setAttribute('aria-pressed',Number(b.textContent)===p));
+  $('#count').textContent=zh()?p+' 卡均分':p+' GPUs';
+  $('#tokens').textContent=(128/p)+'K';
+  $('#heads').textContent=32/p;
+  $('#share').textContent=(100/p)+'%';
+  $('#qkv').textContent=(3072/p).toLocaleString('en-US')+' MiB';
+  $('#sent').textContent=(4096/p*(1-1/p)).toLocaleString('en-US')+' MiB';
+}
+all('.options button').forEach(b=>b.addEventListener('click',()=>scale(Number(b.textContent))));
+function language(lang){
+  document.documentElement.lang=lang;
+  document.title=zh()?'Ulysses · 长序列推理中的序列并行':'Ulysses · Sequence parallelism for long-context inference';
+  all('.switch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  $('.steps').setAttribute('aria-label',zh()?'数据交换步骤':'Exchange steps');
+  $('#paperSteps').innerHTML=descriptions.map(d=>'<li>'+d.querySelector(zh()?'p.zh':'p.en').textContent+'</li>').join('');
+  showStep(step,false);
+  labelPlay();
+  scale(degree);
+}
+all('.switch button').forEach(b=>b.addEventListener('click',()=>language(b.dataset.lang)));
+language(document.documentElement.lang);
+window.addEventListener('pageshow',event=>{
+  if(event.persisted) language(preferredLanguage(navigator.languages?.length?navigator.languages:[navigator.language||'en']));
+});
+</script>
+</body>
+</html>

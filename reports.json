@@ -1,0 +1,42 @@
+{
+  "site": {
+    "title": { "zh": "技术报告", "en": "Technical Reports" },
+    "tagline": {
+      "zh": "AI 基础设施、推理与云计算的图解技术报告。每篇报告都是一个独立的 HTML 文件，可直接打开、分享或打印。",
+      "en": "Illustrated technical reports on AI infrastructure, inference and cloud computing. Each report is a single self-contained HTML file you can open, share or print."
+    }
+  },
+  "reports": [
+    {
+      "slug": "aws-trainium-guide",
+      "date": "2026-12-29",
+      "title": { "zh": "AWS Trainium2 与 Trainium3 架构手册", "en": "AWS Trainium2 & Trainium3 Architecture Guide" },
+      "summary": {
+        "zh": "从单芯片性能到 144 颗芯片协同工作，了解两代 Trainium 如何训练和运行大模型。共 17 节，覆盖 NeuronCore、UltraServer、Neuron 软件栈与选型成本。",
+        "en": "From one chip to 144 working together, explore how two generations of Trainium train and serve large models. 17 chapters covering NeuronCore, UltraServer, the Neuron stack, and selection and cost."
+      },
+      "kind": { "zh": "架构手册", "en": "Guide" },
+      "tags": [
+        { "zh": "AWS", "en": "AWS" },
+        { "zh": "加速器", "en": "Accelerators" },
+        { "zh": "训练", "en": "Training" },
+        { "zh": "推理", "en": "Inference" }
+      ]
+    },
+    {
+      "slug": "ulysses-inference",
+      "date": "2026-12-29",
+      "title": { "zh": "Ulysses：长序列推理中的序列并行", "en": "Ulysses: Sequence Parallelism for Long-Context Inference" },
+      "summary": {
+        "zh": "DeepSpeed Ulysses 用两次 All-to-All 让多张 GPU 分担一条长序列的注意力计算。带交互演示，拆解数据流、计算与通信开销和适用场景。",
+        "en": "DeepSpeed Ulysses splits attention for one long sequence across GPUs with two all-to-all exchanges. An interactive walkthrough of the data flow, compute and communication cost, and use cases."
+      },
+      "kind": { "zh": "交互讲解", "en": "Interactive" },
+      "tags": [
+        { "zh": "推理", "en": "Inference" },
+        { "zh": "并行策略", "en": "Parallelism" },
+        { "zh": "长上下文", "en": "Long context" }
+      ]
+    }
+  ]
+}
