@@ -1,12 +1,12 @@
 {
   "site": {
-    "title": { "zh": "技术报告", "en": "Technical Reports" },
+    "title": { "zh": "技术笔记", "en": "Tech Notes" },
     "tagline": {
-      "zh": "AI 基础设施、推理与云计算的图解技术报告。每篇报告都是一个独立的 HTML 文件，可直接打开、分享或打印。",
-      "en": "Illustrated technical reports on AI infrastructure, inference and cloud computing. Each report is a single self-contained HTML file you can open, share or print."
+      "zh": "AI 基础设施、推理与云计算的图解技术笔记。每篇笔记都是一个独立的 HTML 文件，可直接打开、分享或打印。",
+      "en": "Illustrated tech notes on AI infrastructure, inference and cloud computing. Each note is a single self-contained HTML file you can open, share or print."
     }
   },
-  "reports": [
+  "notes": [
     {
       "slug": "aws-trainium-guide",
       "date": "2026-12-29",

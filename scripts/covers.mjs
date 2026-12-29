@@ -1,5 +1,5 @@
 // Generate cover screenshots (covers/<slug>.zh.png and .en.png) for every
-// report in reports.json, using the browser locale to pick the language.
+// note in notes.json, using the browser locale to pick the language.
 // Usage: node scripts/covers.mjs [slug ...]   (needs `playwright` installed)
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,9 +16,9 @@ catch {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const manifest = JSON.parse(readFileSync(join(root, 'reports.json'), 'utf8'));
+const manifest = JSON.parse(readFileSync(join(root, 'notes.json'), 'utf8'));
 const only = process.argv.slice(2);
-const slugs = manifest.reports.map(r => r.slug).filter(s => !only.length || only.includes(s));
+const slugs = manifest.notes.map(r => r.slug).filter(s => !only.length || only.includes(s));
 mkdirSync(join(root, 'covers'), { recursive: true });
 
 const browser = await playwright.chromium.launch();
@@ -26,7 +26,7 @@ for (const slug of slugs) {
   for (const [lang, locale] of [['zh', 'zh-CN'], ['en', 'en-US']]) {
     const context = await browser.newContext({ locale, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
-    await page.goto(pathToFileURL(join(root, 'reports', slug, 'index.html')).href, { waitUntil: 'load' });
+    await page.goto(pathToFileURL(join(root, 'notes', slug, 'index.html')).href, { waitUntil: 'load' });
     await page.waitForTimeout(800);
     const out = join(root, 'covers', `${slug}.${lang}.png`);
     await page.screenshot({ path: out });

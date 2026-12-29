@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>{{TITLE_EN}} · 技术报告</title>
+<title>Tech Notes · 技术笔记</title>
 <script>
 (function () {
   var saved = null;
-  try { saved = localStorage.getItem('reports-lang'); } catch (e) {}
+  try { saved = localStorage.getItem('notes-lang'); } catch (e) {}
   if (saved !== 'zh' && saved !== 'en') {
     var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'zh'];
     saved = 'zh';
@@ -85,7 +85,7 @@ footer .wrap{padding:24px 0;display:flex;justify-content:space-between;gap:16px;
 
 <section class="hero">
   <div class="wrap">
-    <p class="eyebrow"><span lang="zh">报告合集</span><span lang="en">Report library</span></p>
+    <p class="eyebrow"><span lang="zh">笔记合集</span><span lang="en">Note library</span></p>
     <h1>{{TITLE}}</h1>
     <p class="tagline">{{TAGLINE}}</p>
   </div>
@@ -94,7 +94,7 @@ footer .wrap{padding:24px 0;display:flex;justify-content:space-between;gap:16px;
 <main class="wrap">
   <div class="toolbar">
     <div class="filters" role="group" aria-label="Filter by tag">{{FILTERS}}</div>
-    <p class="count" aria-live="polite"><span id="shown">{{COUNT}}</span> / {{COUNT}} <span lang="zh">篇报告</span><span lang="en">reports</span></p>
+    <p class="count" aria-live="polite"><span id="shown">{{COUNT}}</span> / {{COUNT}} <span lang="zh">篇笔记</span><span lang="en">notes</span></p>
   </div>
   <div class="grid" id="grid">{{CARDS}}
   </div>
@@ -102,8 +102,8 @@ footer .wrap{padding:24px 0;display:flex;justify-content:space-between;gap:16px;
 
 <footer>
   <div class="wrap">
-    <span><span lang="zh">每篇报告均为自包含 HTML，支持中英文切换。</span><span lang="en">Every report is a self-contained HTML file with a Chinese/English switch.</span></span>
-    <a href="https://github.com/hustshawn/tech-reports">GitHub</a>
+    <span><span lang="zh">每篇笔记均为自包含 HTML，支持中英文切换。内容由 AI 生成和维护。</span><span lang="en">Every note is a self-contained HTML file with a Chinese/English switch. Written and maintained by AI.</span></span>
+    <a href="https://github.com/hustshawn/tech-notes">GitHub</a>
   </div>
 </footer>
 
@@ -113,12 +113,12 @@ footer .wrap{padding:24px 0;display:flex;justify-content:space-between;gap:16px;
   var langButtons = document.querySelectorAll('.switch [data-lang]');
   function syncLang() {
     langButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === root.lang)); });
-    document.title = root.lang === 'zh' ? '技术报告 · Technical Reports' : 'Technical Reports · 技术报告';
+    document.title = root.lang === 'zh' ? '技术笔记 · Tech Notes' : 'Tech Notes · 技术笔记';
   }
   langButtons.forEach(function (b) {
     b.addEventListener('click', function () {
       root.lang = b.dataset.lang;
-      try { localStorage.setItem('reports-lang', b.dataset.lang); } catch (e) {}
+      try { localStorage.setItem('notes-lang', b.dataset.lang); } catch (e) {}
       syncLang();
     });
   });
