@@ -29,6 +29,7 @@ AI-generated content can contain mistakes. Each note cites its sources where it 
 
 | Note | Type | Topics |
 | --- | --- | --- |
+| [NSM vs NitroTPM: Workload Isolation and Measured Boot](https://hustshawn.github.io/tech-notes/nsm-vs-nitrotpm/) | Comparison | AWS, Nitro, confidential computing, security |
 | [AWS IAM Credential Broker and IAM for Agents: A Deep Dive](https://hustshawn.github.io/tech-notes/aws-iam-credential-broker/) | Deep dive | AWS, IAM, agents, security |
 | [AWS Trainium2 & Trainium3 Architecture Guide](https://hustshawn.github.io/tech-notes/aws-trainium-guide/) | Guide | AWS, accelerators, training, inference |
 | [Ulysses: Sequence Parallelism for Long-Context Inference](https://hustshawn.github.io/tech-notes/ulysses-inference/) | Interactive | Inference, parallelism, long context |

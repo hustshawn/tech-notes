@@ -11,6 +11,40 @@
   },
   "notes": [
     {
+      "slug": "nsm-vs-nitrotpm",
+      "date": "2026-12-30",
+      "title": {
+        "zh": "NSM 与 NitroTPM：工作负载隔离与整机启动证明",
+        "en": "NSM vs NitroTPM: Workload Isolation and Measured Boot"
+      },
+      "summary": {
+        "zh": "谁能读取工作负载的内存？AWS KMS 该校验哪些度量值？从 Nitro Enclaves、Nitro Sandboxes 和 EC2 实例三个环境，对比两种安全设备各自能证明什么，覆盖 PCR、KMS 集成、安全边界与选型。",
+        "en": "Who can read workload memory, and which measurements should AWS KMS check? Compares what each device can attest to in Nitro Enclaves, Nitro Sandboxes and EC2 instances, covering PCRs, KMS integration, security boundaries and selection."
+      },
+      "kind": {
+        "zh": "技术对比",
+        "en": "Comparison"
+      },
+      "tags": [
+        {
+          "zh": "AWS",
+          "en": "AWS"
+        },
+        {
+          "zh": "Nitro",
+          "en": "Nitro"
+        },
+        {
+          "zh": "机密计算",
+          "en": "Confidential computing"
+        },
+        {
+          "zh": "安全",
+          "en": "Security"
+        }
+      ]
+    },
+    {
       "slug": "aws-iam-credential-broker",
       "date": "2026-12-30",
       "title": {

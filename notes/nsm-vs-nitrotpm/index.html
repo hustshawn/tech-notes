@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSM vs NitroTPM｜AWS 技术对比报告</title>
+<script>
+function preferredLanguage() {
+  const languages = navigator.languages?.length ? navigator.languages : [navigator.language]
+  const first = languages.map(tag => tag.toLowerCase().split(/[-_]/)[0]).find(lang => lang === 'zh' || lang === 'en')
+  return first === 'zh' ? 'zh-CN' : 'en'
+}
+document.documentElement.lang = preferredLanguage()
+</script>
+<style>
+:root{--ink:#102643;--text:#344960;--muted:#53687e;--line:#d9e3ee;--blue:#105ec1;--ice:#f1f6fc;--teal:#08766f}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+html[lang="zh-CN"] .lang-en,html[lang="en"] .lang-zh{display:none}
+body{margin:0;font:16px/1.8 "Helvetica Neue","PingFang SC","Microsoft YaHei",Arial,sans-serif;color:var(--text);background:white;overflow-wrap:anywhere}
+.wrap{width:min(1100px,88%);margin:auto}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button{font:inherit;cursor:pointer;color:inherit;background:transparent;padding:0;border:0}
+button,a{touch-action:manipulation}
+button,.sources,.brand,.mast,.language,footer .wrap,footer a,.card h3,.refs a{display:flex;align-items:center;gap:9px}
+:focus-visible{outline:3px solid #e48714;outline-offset:3px}
+.icon{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{color:white;background:radial-gradient(ellipse 48% 116% at 75% 75%,#143e6c,transparent),linear-gradient(105deg,#081b34,#0e294a);position:relative;isolation:isolate}
+header:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#8cc2ff48 .8px,transparent 1px) 50% 50%/19px 19px;mask-image:linear-gradient(120deg,transparent 38%,#0009)}
+.mast{height:72px;border-bottom:1px solid #ffffff24;gap:20px;white-space:nowrap}
+.brand{font-size:18px;letter-spacing:-.25px;font-weight:650;margin-right:auto}
+.brand svg{width:26px;height:28px}
+.brand span{font-size:15px;font-weight:500;color:#d3e2f5;letter-spacing:.5px;border-left:1px solid #ffffff50;line-height:1.15;padding-left:17px;margin-left:8px}
+.mast time{font-size:14px;color:#c2d5ea}
+.language{gap:0;border:1px solid #ffffff42;border-radius:7px;padding:3px;background:#102339}
+.language button{font-size:13px;line-height:1.1;border-radius:4px;font-weight:600;min-height:31px;padding:4px 12px;color:#cad9e8}
+.print{border:1px solid #ffffff55;border-radius:7px;padding:6px 14px;font-size:13.5px;font-weight:500}
+.print:hover,.language button:hover{background:#ffffff18}
+.language button[aria-pressed=true]{background:#f2f7ff;color:#122d47}
+.hero{display:grid;grid-template-columns:51% 49%;align-items:center;min-height:362px;padding:24px 0 28px}
+.board{display:block;width:100%}
+h1,h2,h3,p,figure,ol,ul{margin:0}
+h1{font-size:clamp(38px,4.3vw,55px);line-height:1.08;letter-spacing:-.04em;font-weight:700}
+h1 small{font-size:.64em;color:#aac9ed;letter-spacing:0;vertical-align:.08em}
+h1 span{display:block;font-size:clamp(20px,2.05vw,26px);font-weight:550;line-height:1.4;letter-spacing:0;margin-top:12px;text-wrap:balance}
+.hero p{color:#d0def0;max-width:510px;line-height:1.8;margin:18px 24px 0 0;text-wrap:pretty}
+.sources{font-size:13.5px;color:#c0d6ed;margin-top:20px;line-height:1.55}
+.sources svg{color:#65e0c9;width:18px;height:18px}
+nav{position:sticky;top:0;background:white;box-shadow:0 1px 0 var(--line),0 4px 14px #142e4b06;z-index:2}
+nav .wrap{display:flex;gap:24px;justify-content:space-between;position:relative;overflow:auto;scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav a{white-space:nowrap;font-size:15px;line-height:58px;font-weight:550;color:#496079;border-bottom:3px solid transparent}
+nav a[aria-current],nav a:hover{color:var(--blue);text-decoration:none}
+nav a[aria-current]{border-color:var(--blue)}
+nav a:focus-visible{outline-offset:-3px}
+section+section{border-top:1px solid var(--line);margin-top:50px;padding-top:40px}
+.scenarios{display:grid;grid-template-columns:repeat(3,1fr);padding:37px 0;margin-bottom:42px;border-bottom:1px solid var(--line)}
+.scenarios>div{display:flex;gap:16px;align-items:center;color:var(--muted);font-size:14px;line-height:1.6;text-wrap:balance}
+.scenarios>div+div{border-left:1px solid var(--line);padding-left:clamp(16px,2.2vw,36px)}
+.scenarios .icon{color:var(--blue);width:46px;height:46px;background:#ebf4ff;border-radius:12px;padding:10px}
+.scenarios h3{margin:0 0 3px;font-size:17px}
+h2,h3,strong,th{color:var(--ink);font-weight:600}
+h2{font-size:29px;line-height:1.4;letter-spacing:-.02em;margin-bottom:14px}
+h3{font-size:21px;margin:30px 0 10px;line-height:1.5}
+p+p{margin-top:12px}
+p,li{max-width:64em}
+code{font:.9em/1.55 "SFMono-Regular",Consolas,"Liberation Mono",monospace;color:#164f83;background:#eef4fa;padding:.12em .28em;border-radius:4px;overflow-wrap:anywhere}
+.tldr{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}
+.card{border:1px solid var(--line);border-radius:12px;padding:22px 26px}
+.card.nsm{background:#f2f8ff;border-color:#c1dafa}
+.card.tpm{background:#effaf7;border-color:#b6e3d9}
+.card h3{margin:0 0 10px;font-size:20px}
+.card.nsm h3{color:var(--blue)}
+.card.tpm h3{color:var(--teal)}
+.card .one{font-size:17px;color:var(--ink);font-weight:550;margin-bottom:8px}
+.key,.note{padding:15px 19px;border-radius:9px;background:var(--ice);margin-top:18px;font-size:15px}
+.key{display:flex;gap:10px}
+.key .icon{margin-top:4px;color:var(--blue);width:19px;height:19px}
+.note{color:#764203;background:#fff5e5;border-left:3px solid #f39b2c}
+.note strong{color:inherit}
+table{border-collapse:separate;border-spacing:0;width:100%;margin-top:22px;border:1px solid var(--line);border-radius:12px;overflow:hidden;table-layout:fixed;font-size:15px;line-height:1.7}
+th,td{text-align:left;vertical-align:top;padding:14px 20px}
+th:first-child{width:18%}
+thead th{background:var(--ice);vertical-align:middle;font-size:16px}
+thead th.nsm{background:#eaf3ff;color:var(--blue)}
+thead th.tpm{background:#e7f7f4;color:var(--teal)}
+th code{color:inherit;background:none;padding:0}
+tbody th{background:#f8fafc}
+tbody :is(td,th){border-top:1px solid var(--line)}
+tr>*+*{border-left:1px solid var(--line)}
+html[lang=en] .scenarios>div{padding-right:14px}
+.scenarios>div:last-child .icon{color:var(--teal);background:#e7f7f4}
+.cap{display:flex;align-items:baseline;gap:12px;margin:26px 0 10px;font-size:16px;font-weight:600;color:var(--ink);line-height:1.5;break-after:avoid}
+.cap b{flex:none;color:var(--blue);font-weight:600;font-size:14px}
+.cap+table{margin-top:0}
+.fn{font-size:14px;line-height:1.7;color:var(--muted);margin:10px 0 18px}
+sup{font-size:11px;line-height:0;margin-left:3px;white-space:nowrap}
+sup a{font-weight:600}
+tbody tr:hover>*{background:#f4f8fe}
+#s2 dl{margin:0}
+#s2 dl>div{display:grid;grid-template-columns:23% auto;gap:18px;padding:16px 0}
+#s2 dl>div+div{border-top:1px solid var(--line)}
+dt{color:var(--ink);font-weight:600}
+dt small{display:block;font-weight:400;color:var(--muted)}
+dd{margin:0}
+#s3 th:first-child{width:24%}
+#s4 th:first-child{width:24%}
+#s5 th:first-child{width:11%}
+#s5 td,#s5 th{padding:12px 16px}
+#s6 th:first-child{width:23%}
+#s6 thead th:nth-child(2){width:32%}
+#s8 th:first-child{width:30%}
+#s8 thead th:nth-child(2){width:30%}
+th small{display:block;font-size:.88em;font-weight:400}
+ul{margin:12px 0 0;padding-left:1.3em}
+li+li{margin-top:9px}li::marker{color:var(--blue)}
+pre{padding:18px 22px;background:#0c233f;color:#e0eeff;font:14px/1.7 Menlo,Consolas,monospace;overflow:auto;border-radius:10px;tab-size:2;margin:12px 0}
+pre em{color:#89eed7;font-style:normal}
+pre i{color:#ffcc84;font-style:normal}
+figure{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.diagram{padding:14px;overflow:auto;scrollbar-color:#b4c9de transparent}
+.diagram:focus-visible{outline-offset:-3px}
+.diagram svg{display:block;width:100%;height:auto;min-width:910px}
+.diagram text{text-anchor:middle;fill:var(--text);font-size:15px}
+.diagram .title{font-size:17px;fill:var(--ink);font-weight:600}
+.diagram .desc{font-size:14px;fill:#415a75}
+.diagram .mono{font:14px Menlo,Consolas,monospace;fill:var(--ink)}
+.diagram .white{fill:white;font-size:17px;font-weight:600}
+.diagram .lead{fill:none;stroke:#526d8b;stroke-width:1.6}
+figcaption{font-size:14px;color:var(--muted);padding:12px 18px;background:var(--ice)}
+.release{display:grid;grid-template-columns:repeat(4,1fr);padding:22px 24px;gap:38px;list-style:none}
+.release li{position:relative;margin:0;font-size:15px;line-height:1.65}
+.release .stage{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;line-height:1.35;color:var(--ink);margin-bottom:12px}
+.stage b{flex:none;background:var(--blue);color:white;width:30px;line-height:30px;text-align:center;border-radius:50%}
+.release li:last-child b{background:var(--teal)}
+.release li+li:before{content:"→";position:absolute;left:-33px;top:-6px;font-size:24px;color:#6a879f}
+.decision{display:grid;grid-template-columns:40% 10% 50%;padding:22px;align-items:stretch;font-size:15px;line-height:1.6}
+.question,.answer{border:1px solid var(--line);border-radius:8px;padding:14px 18px;display:flex;justify-content:center;flex-direction:column}
+.question{background:#f5f8fc;color:var(--ink);font-weight:550}
+.answer{background:#f2f8ff;border-color:#b8d5fb}
+.answer strong{color:var(--blue);font-size:16px}
+.answer.instance{background:#edfaf6;border-color:#a6ddd2}
+.instance strong{color:var(--teal)}
+.branch{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--muted)}
+.branch:after{content:"→";font-size:24px;line-height:1.2}
+.branch.next{grid-column:1/-1;width:40%;padding:6px 0}
+.branch.next:after{content:"↓"}
+.answer .option{display:grid;grid-template-columns:34px 1fr;gap:8px}
+.option+.option{border-top:1px solid #c4dcfa;padding-top:9px;margin-top:9px}
+.option>b{color:var(--muted);font-weight:500}
+.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:42px;list-style:none;padding:0;counter-reset:ref}
+.refs li{border-bottom:1px solid var(--line);margin:0;counter-increment:ref}
+.refs li:target{background:#fff4db;outline:2px solid #ffd28a;outline-offset:2px}
+.refs a{gap:10px;font-size:15px;line-height:1.55;padding:13px 0;height:100%}
+.refs a:before{content:"[" counter(ref) "]";min-width:31px;color:var(--muted);font-size:14px}
+.refs a svg{margin-left:auto}
+footer{margin-top:56px;background:#f4f7fb;color:var(--muted);font-size:14px}
+footer .wrap{padding:24px 0;justify-content:space-between;gap:22px}
+footer a{white-space:nowrap}
+@media screen and (max-width:1100px){
+ .wrap{width:92%}
+ .hero p{font-size:15px}
+ .sources{font-size:12.5px}
+ .scenarios>div{gap:12px;padding-right:8px}
+ .scenarios .icon{width:38px;height:38px;padding:8px}
+ .scenarios h3{font-size:16px}
+ th,td,#s5 th,#s5 td{padding:12px 14px}
+ .release{gap:30px;padding:18px}
+ .release li+li:before{left:-26px;font-size:20px;top:0}
+ .release .stage{font-size:15px;gap:6px}
+}
+@media screen and (max-width:1020px){
+ figure:has(.diagram):before{content:"↔  左右滑动查看全图";display:block;padding:8px 12px 0;font-size:13px;color:var(--muted)}
+ figure:has(.diagram):lang(en):before{content:"↔  Scroll sideways to see the full diagram"}
+ .mast{gap:14px}
+ .mast time{font-size:12px}
+ .print{padding:8px;font-size:16px}
+ .print span{display:none}
+ .release{display:block;padding:20px}
+ .release li{padding-left:44px}
+ .release .stage{margin:0 0 4px;min-height:30px;font-size:16px}
+ .release li+li{margin-top:19px}
+ .release li+li:before{display:none}
+ .stage b{position:absolute;left:0;top:0}
+ .release li:not(:last-child):after{content:"";position:absolute;top:38px;left:14px;bottom:-12px;width:2px;background:#c4daef}
+ .branch{gap:4px}
+}
+@media screen and (max-width:820px){
+ .wrap{width:90%}
+ .mast{height:60px}
+ .hero{grid-template-columns:1fr;padding:34px 0 12px}
+ .hero p{max-width:none;margin:16px 0}
+ .sources{margin:0}
+ .board{width:min(100%,440px);margin:12px auto 0}
+ nav .wrap{width:100%;padding:0 5%;gap:25px}
+ nav a{font-size:14px;line-height:48px}
+ .scenarios,.tldr,.refs{grid-template-columns:1fr}
+ .scenarios{gap:18px;padding:26px 0;margin-bottom:26px}
+ .scenarios>div,.scenarios>div+div{border:0;padding:0;gap:14px}
+ .scenarios .icon{width:41px;height:41px}
+ .tldr{gap:12px}
+ .card{padding:18px}
+ section+section{margin-top:34px;padding-top:30px}
+ h2{font-size:24px}
+ h3{font-size:19px}
+ body{font-size:15px}
+ table{font-size:14px}
+ th,td,#s5 th,#s5 td{padding:10px}
+ #s2 dl>div{display:block}
+ dd{margin-top:5px}
+ .decision{padding:16px}
+ footer{margin-top:32px}
+ footer .wrap{font-size:12px}
+}
+@media screen and (max-width:740px){
+ .mast time{display:none}
+ .brand{font-size:15px;gap:6px}
+ .brand svg{width:21px}
+ .brand span{font-size:12px;padding-left:9px;margin-left:3px}
+ .mast{gap:8px}
+ .language button{font-size:12px;padding:4px 9px}
+ h1{font-size:clamp(28px,9vw,48px)}
+ h1 span{font-size:clamp(17px,4.6vw,24px)}
+ .sources{font-size:12px}
+ .refs a{font-size:14px}
+ table,tbody{display:block}
+ table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ table tbody tr{display:block}
+ table tbody tr th:first-child{display:block;width:100%!important;background:#edf3fa;color:var(--ink);font-size:15px}
+ table tbody tr:first-child th{border-top:0}
+ table tbody tr td,#s5 table td{display:grid;grid-template-columns:35% minmax(0,1fr);gap:12px;border-left:0;padding:10px 12px}
+ tbody td:before{content:attr(data-zh);color:var(--ink);font-weight:550;font-size:13px}
+ html[lang=en] td:before{content:attr(data-en)}
+ td.nsm:before{color:var(--blue)}
+ td.tpm:before{color:var(--teal)}
+ .key,.note,figcaption{font-size:14px;padding:12px}
+ pre{font-size:12px;padding:14px}
+ .decision{display:block;padding:12px}
+ .question,.answer{padding:12px}
+ .branch,.branch.next{justify-content:flex-start;width:100%;padding-left:13px;gap:10px}
+ .branch:after{display:none}
+ .branch:before{content:"↳";font-size:21px}
+ .branch.next:before{content:"↓"}
+ .question+.split{height:10px}
+ .split:before{display:none}
+}
+@media screen and (max-width:600px){.brand span{display:none}}
+@media screen and (max-width:360px){
+ .brand{font-size:14px}
+ .language button{padding:4px 7px}
+ .mast{gap:6px}
+}
+@page{size:A4;margin:12mm 11mm 13mm;@bottom-right{content:counter(page) "  /  " counter(pages);font:9pt Arial;color:#53687e}}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body{font-size:10pt;line-height:1.52}
+ .wrap{width:100%}
+ nav,.language,.print,footer a{display:none}
+ .mast{height:42px;margin:0 16px;width:auto}
+ .brand{font-size:14px}
+ .brand span,.mast time{font-size:11px}
+ .brand svg{width:20px;height:22px}
+ .hero{padding:20px 18px;min-height:auto;grid-template-columns:56% 44%}
+ h1{font-size:34px}
+ h1 span{font-size:16px;margin-top:6px}
+ .hero p{font-size:12px;line-height:1.5;margin:10px 10px 0 0}
+ .sources{font-size:10px;margin-top:10px;gap:6px}
+ .scenarios{padding:18px 0;margin-bottom:18px}
+ .scenarios>div,.scenarios>div+div{gap:7px;padding:0 6px;font-size:10px}
+ .scenarios .icon{width:29px;height:29px;padding:5px}
+ .scenarios h3{font-size:13px}
+ section+section{margin-top:18px;padding-top:15px}
+ h2{font-size:16pt;margin-bottom:7px}
+ h3{font-size:12pt;margin:13px 0 6px}
+ .key,.note{font-size:9.5pt;padding:10px 12px;margin-top:12px}
+ .tldr{gap:12px;margin-top:12px}
+ .card{font-size:9.5pt;padding:12px}
+ .card h3{font-size:12pt;margin:0 0 6px}
+ .card .one{font-size:10pt}
+ table{font-size:9pt;line-height:1.42;overflow:visible}
+ th,td{padding:6px 7px}
+ thead th{font-size:9.5pt}
+ .cap{margin:13px 0 6px;font-size:11pt}
+ .cap b,.fn{font-size:9pt}
+ .fn{margin:6px 0 8px}
+ .diagram{padding:5px;overflow:visible}
+ .diagram svg{min-width:0}
+ figcaption{padding:6px 9px;font-size:8.5pt}
+ .release{padding:12px;gap:25px}
+ .release li,.decision{font-size:9pt;line-height:1.45}
+ .release li+li:before{left:-21px;top:0;font-size:17px}
+ .release .stage,.answer strong,.branch{font-size:9pt;gap:6px}
+ .stage b{width:21px;line-height:21px}
+ .refs{gap:0 24px}
+ .refs a:before{font-size:9pt;min-width:22px}
+ pre{font-size:9pt;line-height:1.5;padding:10px 13px}
+ footer{margin-top:14px;font-size:9pt}
+ footer .wrap{padding:9px}
+ tr,figure,.tldr,.key,.note,li,pre,dl>div{break-inside:avoid}
+ h2,h3{break-after:avoid}
+ #s2,#s6,#s7,#s3 h3:nth-of-type(2),#s8 figure+.cap{break-before:page;margin-top:0}
+ #s2,#s6,#s7{padding-top:0;border:0}
+ #s2 dl>div{padding:12px 0}
+ #s3 th,#s3 td,#s4 th,#s4 td{padding-block:4px}
+ #s5 table{line-height:1.36}
+ #s5 th,#s5 td{padding:4px 6px}
+ #s5 li+li{margin-top:6px}
+ #s7 th,#s7 td{padding:5px 7px}
+ .branch.next{padding:2px 0}
+ .decision{padding:10px}
+ .question,.answer{padding:8px}
+ .refs a{font-size:9.5pt;padding:9px 0}
+ #s4,#s5{margin-top:12px;padding-top:10px}
+ #s4 .cap,#s5 .cap{margin-top:8px}
+ #s5 li{font-size:9.5pt;line-height:1.45}
+ #s4 .cap:has(+figure){break-before:page;margin-top:0}
+ #s3 p+p{margin-top:7px}
+ #s3 h3,#s4 h3{margin-top:9px}
+ #s1 th,#s1 td{padding-block:5px}
+}
+
+</style>
+</head>
+<body id="top">
+<header>
+  <div class="wrap mast">
+    <div class="brand"><svg viewBox="0 0 32 34" aria-hidden="true"><path fill="#ffac37" d="m16 1 15 8-15 8L1 9Z"/><path fill="#fff" d="m1 13 15 8 15-8v5l-15 8-15-8Zm0 9 15 8 15-8v4l-15 8-15-8Z"/></svg>AWS Compute<span class="lang-zh">技术对比报告</span><span class="lang-en">Technical comparison</span></div>
+    <time datetime="2026-12-23"><span class="lang-zh">2026 年 12 月 23 日</span><span class="lang-en">December 23, 2026</span></time>
+    <div class="language" role="group" aria-label="语言 / Language">
+      <button type="button" lang="zh-CN" aria-pressed="true">中文</button>
+      <button type="button" lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button class="print" type="button" onclick="window.print()" aria-label="打印或保存为 PDF"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/></svg><span class="lang-zh">打印 / 保存 PDF</span><span class="lang-en">Print / Save PDF</span></button>
+  </div>
+
+  <div class="wrap hero">
+    <div>
+      <h1>NSM <small>vs</small> NitroTPM
+        <span class="lang-zh">工作负载隔离与整机启动证明</span>
+        <span class="lang-en">Workload isolation and measured boot</span>
+      </h1>
+      <p class="lang-zh">谁能读取工作负载的内存？AWS KMS 该校验哪些度量值？从 Nitro Enclaves、Nitro Sandboxes 和 EC2 实例三个环境，看两种设备各自能证明什么。</p>
+      <p class="lang-en">Who can read workload memory? Which measurements should AWS KMS check? Compare what each device can attest to in Nitro Enclaves, Nitro Sandboxes and EC2 instances.</p>
+      <div class="sources">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+        <span class="lang-zh">依据 AWS 官方文档与开源代码，仅核对资料，未做实机测试。</span>
+        <span class="lang-en">Based on AWS documentation and source code. No live tests were run.</span>
+      </div>
+    </div>
+    <svg class="board" viewBox="0 0 570 345" aria-hidden="true">
+<defs>
+  <linearGradient id="deck" x2="0.85" y2="1">
+    <stop stop-color="#16375f"/><stop offset=".52" stop-color="#1a4873"/><stop offset="1" stop-color="#0b2445"/>
+  </linearGradient>
+  <linearGradient id="rim"><stop stop-color="#326395"/><stop offset=".485" stop-color="#17396c"/><stop offset=".5" stop-color="#3a76aa"/><stop offset=".52" stop-color="#10284a"/><stop offset="1" stop-color="#0a2140"/></linearGradient>
+  <pattern id="grid" width="52" height="24" patternUnits="userSpaceOnUse"><path d="M0 12 26 0 52 12 26 24Z" fill="none" stroke="#96ccff" stroke-width=".65" opacity=".28"/></pattern>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+  <g id="base" stroke-linejoin="round">
+    <path d="M-228 0v15l228 106 228-106V0Z" fill="url(#rim)" stroke="#477aaa"/>
+    <path d="M-228 0 0-106 228 0 0 106Z" fill="url(#deck)" stroke="#77b5e9" stroke-width="1.3"/>
+    <path d="M-216 0 0-100 216 0 0 100Z" fill="url(#grid)" stroke="#6aace1" stroke-width=".7"/>
+    <path d="M-207 17l176 82M207 17 31 99" stroke="#92dcff" opacity=".8" stroke-width="5" stroke-dasharray="1.4 5"/>
+  </g>
+
+
+  <g id="module" stroke-linejoin="round">
+    <path d="M-81 0 0-38 81 0 0 38Z" fill="currentColor" opacity=".5" filter="url(#glow)"/>
+    <path d="M-80-14v14L0 37 80 0v-14" stroke="currentColor" fill="#0d213c" stroke-width="1.5"/>
+    <path d="M-76-7 0 29 76-7" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="2 6"/>
+    <path d="M-80-14 0-51 80-14 0 23Z" fill="#14395e" stroke="currentColor" stroke-width="1.7"/>
+    <path d="M-67-14 0-45 67-14 0 17Z" fill="currentColor" fill-opacity=".27" stroke="currentColor"/>
+    <path d="M-50-14 0-37 50-14 0 9Z" fill="currentColor" opacity=".35"/>
+  </g>
+  <g id="traces" stroke="currentColor" fill="none" stroke-width="1.3" stroke-linecap="round">
+    <path d="m-102 10 30 14h22l27 13M-105-4l27 13m-11-25 18-8m12 65 40 19h22l30-14m36-53 37-17m-19 35 18-9m-69 43 14-7h24l22-10M-61 32l21 10v11l14 7"/>
+    <g fill="currentColor"><circle cx="-102" cy="10" r="2.1"/><circle cx="-105" cy="-4" r="1.6"/><circle cx="-89" cy="-16" r="2"/><circle cx="-59" cy="41" r="1.8"/><circle cx="106" cy="-24" r="2"/><circle cx="105" cy="2" r="2"/><circle cx="96" cy="28" r="2"/><circle cx="-26" cy="60" r="1.7"/></g>
+  </g>
+</defs>
+<g fill="none" stroke="#4989bc" stroke-width=".9" opacity=".65">
+  <path d="m12 105 68 32M30 94l65 31M558 111l-70 32m50-44-62 29M9 274l54-26m-36 41 51-24M548 287l-61-28m79 17-61-29"/>
+  <path d="M3 219 144 153l141 66-141 66ZM285 219l141-66 141 66-141 66Z" stroke-dasharray="3 6"/>
+</g>
+<g fill="#67bbff"><circle cx="12" cy="105" r="2"/><circle cx="558" cy="111" r="2"/><circle cx="27" cy="289" r="2"/><circle cx="548" cy="287" r="2"/></g>
+
+
+<g transform="translate(144 204)" color="#54bfff" stroke-linejoin="round">
+  <use href="#base" transform="translate(0 18) scale(.54)"/><use href="#base" transform="translate(0 5) scale(.54)"/>
+  <use href="#traces" opacity=".79"/>
+  <path d="M-85-23V-118L0-157 85-118v95L0 16Z" fill="#1e8fd3" fill-opacity=".1" stroke="currentColor" stroke-width="1.6"/>
+  <path d="M0-157v96m-85 38 85-38 85 38" stroke="currentColor" stroke-dasharray="4 4" fill="none"/>
+  <use href="#module" y="-18"/>
+  <path d="M-85-118 0-79 85-118 0-157Z" fill="#53bbff" fill-opacity=".18" stroke="#8cd5ff"/>
+  <path d="M-85-118 0-79 85-118v95L0 16-85-23Z" fill="#53bbff" fill-opacity=".10" stroke="currentColor" stroke-width="1.6"/>
+  <path d="M0-79v95M-77-97v-9l14 6m126 0 14-6v9m0 61v8l-13 6m-128 0-13-6v-8" stroke="#bce8ff" stroke-width="1.5" fill="none"/>
+  <g transform="translate(0 -87)">
+    <path d="M0-35 32-23v23Q30 23 0 38-30 23-32 0v-23Z" fill="currentColor" filter="url(#glow)"/>
+    <path d="M0-35 32-23v23Q30 23 0 38-30 23-32 0v-23Z" fill="#1686de" stroke="white" stroke-width="2"/>
+    <path d="M0-33V36Q29 20 30 0v-22Z" fill="#115fb0"/>
+    <path d="m-14 0 10 10L16-11" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+</g>
+<g transform="translate(426 204)" color="#57e1cc" stroke-linejoin="round">
+  <use href="#base" transform="translate(0 18) scale(.54)"/><use href="#base" transform="translate(0 5) scale(.54)"/>
+  <use href="#traces"/>
+  <path d="M-100-16V-96L0-143 100-96v80L0 31Z" fill="#2bd5c9" fill-opacity=".09" stroke="currentColor" stroke-width="1.5"/>
+  <path d="M0-143v80m-100 47L0-63 100-16" stroke="currentColor" fill="none" stroke-dasharray="4 4"/>
+  <use href="#module" transform="translate(0 -12) scale(1.08)"/>
+  <use href="#module" transform="translate(0 -31) scale(1.08)"/>
+  <path d="M-100-96 0-49 100-96 0-143Z" fill="#1bc6aa" fill-opacity=".25" stroke="#8dffec"/>
+  <path d="M-100-96 0-49 100-96v80L0 31-100-16Z" fill="#45d7b2" fill-opacity=".11" stroke="currentColor" stroke-width="1.5"/>
+  <path d="M0-49v80m-92-97v-17l16 7M76-76l16-7v17" fill="none" stroke="#a8fff7"/>
+  <g transform="translate(0 -93)" fill="none" stroke-linecap="round">
+    <circle r="34" fill="currentColor" filter="url(#glow)"/>
+    <circle r="30" fill="#087f7d" stroke="#b7fff4" stroke-width="2"/>
+    <g transform="rotate(-40)" stroke="white" stroke-width="4">
+      <circle cx="-9" r="8"/><path d="M-1 0h19v7M10 0v6"/>
+    </g>
+  </g>
+</g>
+<g fill="#e3f2ff" font-weight="600" font-size="18">
+  <text x="22" y="24">NSM</text><text x="548" y="24" text-anchor="end">NitroTPM</text>
+</g>
+<g fill="#e3f2ff" font-family="Menlo,Consolas,monospace" font-size="16">
+  <text x="36" y="325">/dev/nsm</text><text x="534" y="325" text-anchor="end">/dev/tpmrm0</text>
+</g>
+<path d="M22 34h55l35 28M548 34h-65l-30 40M36 304h86l41-48M534 304h-89l-34-48" fill="none" stroke="#b2cee7" stroke-width="1.2"/>
+<g fill="white"><circle cx="112" cy="62" r="3"/><circle cx="453" cy="74" r="3"/><circle cx="163" cy="256" r="3"/><circle cx="411" cy="256" r="3"/></g>
+    </svg>
+  </div>
+</header>
+<nav aria-label="报告目录"><div class="wrap">
+<a href="#s1"><span class="lang-zh">摘要</span><span class="lang-en">Summary</span></a>
+<a href="#s2"><span class="lang-zh">基本概念</span><span class="lang-en">Key terms</span></a>
+<a href="#s3"><span class="lang-zh">运行环境</span><span class="lang-en">Environments</span></a>
+<a href="#s4"><span class="lang-zh">功能与证明</span><span class="lang-en">Attestation</span></a>
+<a href="#s5"><span class="lang-zh">PCR 对照</span><span class="lang-en">PCRs</span></a>
+<a href="#s6"><span class="lang-zh">KMS 集成</span><span class="lang-en">AWS KMS</span></a>
+<a href="#s7"><span class="lang-zh">安全边界</span><span class="lang-en">Security</span></a>
+<a href="#s8"><span class="lang-zh">选型建议</span><span class="lang-en">How to choose</span></a>
+<a href="#s9"><span class="lang-zh">参考资料</span><span class="lang-en">References</span></a>
+</div></nav>
+<main class="wrap">
+<section id="s1">
+<div class="scenarios">
+<div><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6c0 5 4.8 9.1 8.5 11 3.7-1.9 8.5-6 8.5-11V5zM8 11.5l2.8 2.8L16 9"/></svg><div><h3>Nitro Enclaves</h3><span class="lang-zh">拆出独立的签名、解密任务</span><span class="lang-en">Isolate signing or decryption</span></div></div>
+<div><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><div><h3>Nitro Sandboxes</h3><span class="lang-zh">在共享实例上隔离多个工作负载</span><span class="lang-en">Isolate workloads on a shared instance</span></div></div>
+<div><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v7H3zM3 14h18v7H3zM7 6.5h.2M7 17.5h.2M12 10v4"/></svg><div><h3>EC2 + NitroTPM</h3><span class="lang-zh">使用整台实例、GPU 或标准 TPM</span><span class="lang-en">Use a full instance, GPU or standard TPM</span></div></div>
+</div>
+<h2><span class="lang-zh">结论摘要</span><span class="lang-en">Summary</span></h2>
+<p><span class="lang-zh">选型先看工作负载运行在哪里。<strong>NSM 服务于隔离虚拟机，NitroTPM 服务于整台 EC2 实例。</strong></span><span class="lang-en">Start with where the workload runs. <strong>NSM serves an isolated VM. NitroTPM serves the entire EC2 instance.</strong></span></p>
+<div class="tldr">
+<div class="card nsm"><h3><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 22 7.4v9.2L12 22 2 16.6V7.4zM2 7.4l10 5.4 10-5.4M12 12.8V22M7 4.7l10 5.4"/></svg>NSM</h3><div class="one"><span class="lang-zh">为 Enclave 和 confidential Sandbox 提供证明</span><span class="lang-en">Attestation for enclaves and confidential sandboxes</span></div><p><span class="lang-zh">这两类虚拟机从父实例划出资源。NSM 提供证明、PCR 操作和随机数，不能保存密钥。</span><span class="lang-en">These VMs use resources allocated from a parent instance. NSM supports attestation, PCR operations and random number generation. It cannot store keys.</span></p></div>
+<div class="card tpm"><h3><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>NitroTPM</h3><div class="one"><span class="lang-zh">记录整机启动过程，支持 TPM 2.0</span><span class="lang-en">Measured boot and TPM 2.0 for EC2</span></div><p><span class="lang-zh">NitroTPM 还能保存密钥、签名和加解密。它可以证明实例启动了什么，但本身无法阻止实例管理员读取内存。</span><span class="lang-en">NitroTPM also stores keys, signs data and performs encryption and decryption. It can attest to what booted, but cannot prevent an instance administrator from reading memory.</span></p></div>
+</div>
+<aside class="key"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20 M12 11v5m0-9v.2"/></svg><div><span class="lang-zh"><strong>两种证明文档的格式和根证书相同。</strong> NitroTPM 生成证明文档时，底层也发送 NSM 请求。两者的 PCR 含义和 KMS 条件键不同，不能互换。</span><span class="lang-en"><strong>Both attestation documents use the same format and root certificate.</strong> NitroTPM also sends an NSM request to obtain a document. Each device has its own PCR meanings and KMS condition keys. They are not interchangeable.</span></div></aside>
+<div class="cap"><b><span class="lang-zh">表 1</span><span class="lang-en">Table 1</span></b><span class="lang-zh">核心差异</span><span class="lang-en">Key differences</span></div>
+<table aria-label="核心差异" data-label="Key differences">
+<thead>
+<tr>
+<th scope="col"><span class="lang-zh">比较项</span><span class="lang-en">Feature</span></th>
+<th scope="col" class="nsm">Nitro Enclaves</th>
+<th scope="col" class="nsm">Nitro Sandboxes</th>
+<th scope="col" class="tpm"><span class="lang-zh">EC2 实例</span><span class="lang-en">EC2 instance</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><span class="lang-zh">安全设备</span><span class="lang-en">Security device</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div>NSM</div></td>
+<td class="nsm" data-zh="Nitro Sandboxes" data-en="Nitro Sandboxes"><div><span class="lang-zh">NSM（confidential 模式）<br>无（direct 模式）</span><span class="lang-en">NSM in confidential mode<br>None in direct mode</span></div></td>
+<td class="tpm" data-zh="EC2 实例" data-en="EC2 instance"><div>NitroTPM</div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">Linux 设备</span><span class="lang-en">Linux device</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><code>/dev/nsm</code></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes" data-en="Nitro Sandboxes"><div><span class="lang-zh"><code>/dev/nsm</code>（confidential 模式）</span><span class="lang-en"><code>/dev/nsm</code> in confidential mode</span></div></td>
+<td class="tpm" data-zh="EC2 实例" data-en="EC2 instance"><div><code>/dev/tpmrm0</code></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">典型用途</span><span class="lang-en">Typical uses</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">签名、解密等小型敏感任务</span><span class="lang-en">Small sensitive tasks such as signing or decryption</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes" data-en="Nitro Sandboxes"><div><span class="lang-zh">AI agent、多租户、构建任务</span><span class="lang-en">AI agents, multitenant workloads and builds</span></div></td>
+<td class="tpm" data-zh="EC2 实例" data-en="EC2 instance"><div><span class="lang-zh">整机应用、磁盘加密</span><span class="lang-en">Full-instance applications and disk encryption</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">网络与存储</span><span class="lang-en">Networking and storage</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">无外部网络，无持久存储</span><span class="lang-en">No external network or persistent storage</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes" data-en="Nitro Sandboxes"><div><span class="lang-zh">均支持，由父实例提供</span><span class="lang-en">Both provided by the parent instance</span></div></td>
+<td class="tpm" data-zh="EC2 实例" data-en="EC2 instance"><div><span class="lang-zh">均支持</span><span class="lang-en">Both supported</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">应用改造</span><span class="lang-en">Application changes</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">通常需要</span><span class="lang-en">Usually required</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes" data-en="Nitro Sandboxes"><div><span class="lang-zh">不需要</span><span class="lang-en">None required</span></div></td>
+<td class="tpm" data-zh="EC2 实例" data-en="EC2 instance"><div><span class="lang-zh">使用证明时需增加调用，其他情况无需改造</span><span class="lang-en">Only needed to request attestation</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">额外费用</span><span class="lang-en">Additional fee</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">无</span><span class="lang-en">None</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes" data-en="Nitro Sandboxes"><div><span class="lang-zh">无</span><span class="lang-en">None</span></div></td>
+<td class="tpm" data-zh="EC2 实例" data-en="EC2 instance"><div><span class="lang-zh">无</span><span class="lang-en">None</span></div></td>
+</tr>
+</tbody></table>
+</section>
+<section id="s2">
+<h2><span class="lang-zh">基本概念</span><span class="lang-en">Key terms</span></h2>
+<dl>
+<div><dt>NSM</dt><dd><span class="lang-zh">Nitro 系统为隔离虚拟机提供的安全设备。AWS 资料中的 Nitro Security Module 和 Nitro Secure Module 都指 NSM。</span><span class="lang-en">A security device that the Nitro System provides to isolated VMs. AWS uses both Nitro Security Module and Nitro Secure Module for the same device.</span></dd></div>
+<div><dt>NitroTPM</dt><dd><span class="lang-zh">Nitro 系统为 EC2 实例提供的虚拟可信平台模块，符合 TPM 2.0 标准。</span><span class="lang-en">A virtual Trusted Platform Module that the Nitro System provides to an EC2 instance. It conforms to the TPM 2.0 standard.</span><sup><a href="#r1">[1]</a></sup></dd></div>
+<div><dt>PCR<small>Platform Configuration Register</small></dt><dd><span class="lang-zh">保存度量值的寄存器。度量值是代码或配置的哈希。每次扩展 PCR 时，系统将旧值和新数据一起哈希，启动内容变化会改变最终值。</span><span class="lang-en">A register that holds measurements, which are hashes of code or configuration. Each extension hashes the previous value together with new data. A change in what boots changes the final value.</span></dd></div>
+<div><dt><span class="lang-zh">证明文档</span><span class="lang-en">Attestation document</span></dt><dd><span class="lang-zh">Nitro 系统签名的文件，包含 PCR 值。外部服务用它判断工作负载运行的代码是否符合预期。</span><span class="lang-en">A document signed by the Nitro System that contains PCR values. An external service uses it to check whether the workload is running the expected code.</span></dd></div>
+<div><dt><span class="lang-zh">父实例</span><span class="lang-en">Parent instance</span></dt><dd><span class="lang-zh">为 Enclave 或 Sandbox 提供 CPU 和内存的 EC2 实例。</span><span class="lang-en">The EC2 instance that supplies CPU and memory to an enclave or sandbox.</span></dd></div>
+</dl>
+</section>
+<section id="s3">
+<h2><span class="lang-zh">三种运行环境</span><span class="lang-en">Three runtime environments</span></h2>
+<div class="cap"><b><span class="lang-zh">图 1</span><span class="lang-en">Figure 1</span></b><span class="lang-zh">安全设备在三种环境中的位置</span><span class="lang-en">Where each device sits in the three environments</span></div>
+<figure><div class="diagram" tabindex="0" role="region" aria-label="安全设备在三种环境中的位置" data-label="Where each device sits in the three environments">
+<svg viewBox="0 0 1080 459" role="img" aria-label="Enclave 和 confidential Sandbox 与父实例并列运行，使用 NSM。整台 EC2 实例使用 NitroTPM。" data-label="An enclave or a confidential sandbox runs alongside its parent and uses NSM. An EC2 instance uses NitroTPM for the entire instance.">
+<defs><marker id="arrow1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526d8b"/></marker></defs>
+<rect x="3" y="342" width="1074" height="112" rx="9" fill="#e9f0f9" stroke="#b6cbe3" stroke-width="1.2"/>
+<text x="84" y="381" class="title"><tspan class="lang-zh">Nitro 系统</tspan><tspan class="lang-en">Nitro System</tspan></text>
+<text x="84" y="406" class="desc"><tspan class="lang-zh">负责隔离</tspan><tspan class="lang-en">Isolation and</tspan></text>
+<text x="84" y="427" class="desc"><tspan class="lang-zh">签发证明文档</tspan><tspan class="lang-en">attestation signing</tspan></text>
+<g transform="translate(0 0)">
+<text x="177" y="29" class="title">Nitro Enclaves</text>
+<rect x="3" y="64" width="105" height="240" rx="9" fill="#f3f6fa" stroke="#c4d4e3" stroke-width="1.2"/>
+<rect x="174" y="64" width="178" height="240" rx="9" fill="#edf6ff" stroke="#72ace9" stroke-width="1.2"/>
+<text x="56" y="92" class="title"><tspan class="lang-zh">父实例</tspan><tspan class="lang-en">Parent</tspan></text>
+<text x="56" y="119" class="desc"><tspan class="lang-zh">无法读取</tspan><tspan class="lang-en">Cannot read</tspan></text>
+<text x="56" y="139" class="desc"><tspan class="lang-zh">Enclave 内存</tspan><tspan class="lang-en">enclave</tspan></text>
+<text x="56" y="159" class="desc lang-en">memory</text>
+<text x="263" y="92" class="title">Enclave</text>
+<text x="263" y="119" class="desc"><tspan class="lang-zh">无外部网络</tspan><tspan class="lang-en">No external network</tspan></text>
+<text x="263" y="139" class="desc"><tspan class="lang-zh">无持久存储</tspan><tspan class="lang-en">No persistent storage</tspan></text>
+<rect x="186" y="164" width="154" height="42" rx="9" fill="#fff" stroke="#b0c4d9" stroke-width="1.2"/>
+<text x="263" y="190" class=""><tspan class="lang-zh">专门改造的程序</tspan><tspan class="lang-en">Adapted app</tspan></text>
+<rect x="186" y="250" width="154" height="38" rx="9" fill="#fff" stroke="#b0c4d9" stroke-width="1.2"/>
+<text x="263" y="274" class="mono">/dev/nsm</text>
+<path d="M263 206V247" class="lead" marker-end="url(#arrow1)"/>
+<rect x="186" y="370" width="154" height="54" rx="9" fill="#105ec1" stroke="none" stroke-width="1.2"/>
+<text x="263" y="403" class="white">NSM</text>
+<path d="M263 288V367" class="lead" marker-end="url(#arrow1)"/>
+<path d="M111 199H171" class="lead" marker-end="url(#arrow1)" marker-start="url(#arrow1)"/>
+<text x="141" y="189" class="desc">vsock</text>
+</g>
+<g transform="translate(374 0)">
+<text x="177" y="29" class="title">Nitro Sandboxes</text>
+<text x="177" y="50" class="desc">confidential</text>
+<rect x="3" y="64" width="105" height="240" rx="9" fill="#f3f6fa" stroke="#c4d4e3" stroke-width="1.2"/>
+<rect x="174" y="64" width="178" height="240" rx="9" fill="#edf6ff" stroke="#72ace9" stroke-width="1.2"/>
+<text x="56" y="92" class="title"><tspan class="lang-zh">父实例</tspan><tspan class="lang-en">Parent</tspan></text>
+<text x="56" y="119" class="desc"><tspan class="lang-zh">无法读取</tspan><tspan class="lang-en">Cannot read</tspan></text>
+<text x="56" y="139" class="desc"><tspan class="lang-zh">Sandbox 内存</tspan><tspan class="lang-en">sandbox</tspan></text>
+<text x="56" y="236" class="desc">Firecracker</text>
+<text x="56" y="256" class="desc"><tspan class="lang-zh">提供虚拟</tspan><tspan class="lang-en">provides I/O</tspan></text>
+<text x="56" y="276" class="desc"><tspan class="lang-zh">设备</tspan><tspan class="lang-en">devices</tspan></text>
+<text x="56" y="159" class="desc lang-en">memory</text>
+<text x="263" y="92" class="title"><tspan class="lang-zh">Sandbox（可多个）</tspan><tspan class="lang-en">Sandboxes</tspan></text>
+<text x="263" y="119" class="desc"><tspan class="lang-zh">有网络和块存储</tspan><tspan class="lang-en">Network and disk</tspan></text>
+<text x="263" y="139" class="desc"><tspan class="lang-zh">独立内核</tspan><tspan class="lang-en">Own kernel</tspan></text>
+<rect x="186" y="164" width="154" height="42" rx="9" fill="#fff" stroke="#b0c4d9" stroke-width="1.2"/>
+<text x="263" y="190" class=""><tspan class="lang-zh">Pod / Task / 程序</tspan><tspan class="lang-en">Pod / task / app</tspan></text>
+<rect x="186" y="250" width="154" height="38" rx="9" fill="#fff" stroke="#b0c4d9" stroke-width="1.2"/>
+<text x="263" y="274" class="mono">/dev/nsm</text>
+<path d="M263 206V247" class="lead" marker-end="url(#arrow1)"/>
+<rect x="186" y="370" width="154" height="54" rx="9" fill="#105ec1" stroke="none" stroke-width="1.2"/>
+<text x="263" y="403" class="white">NSM</text>
+<path d="M263 288V367" class="lead" marker-end="url(#arrow1)"/>
+<path d="M111 127H171" class="lead" marker-end="url(#arrow1)" marker-start="url(#arrow1)"/>
+<text x="141" y="117" class="desc"><tspan class="lang-zh">网卡</tspan><tspan class="lang-en">NIC</tspan></text>
+<path d="M111 190H171" class="lead" marker-end="url(#arrow1)" marker-start="url(#arrow1)"/>
+<text x="141" y="180" class="desc"><tspan class="lang-zh">磁盘</tspan><tspan class="lang-en">Disk</tspan></text>
+<path d="M111 253H171" class="lead" marker-end="url(#arrow1)" marker-start="url(#arrow1)"/>
+<text x="141" y="243" class="desc">vsock</text>
+</g>
+<text x="924" y="29" class="title"><tspan class="lang-zh">EC2 实例</tspan><tspan class="lang-en">EC2 instance</tspan></text>
+<rect x="751" y="64" width="326" height="240" rx="9" fill="#eaf9f6" stroke="#65b7a9" stroke-width="1.2"/>
+<text x="914" y="92" class="title"><tspan class="lang-zh">整台实例</tspan><tspan class="lang-en">Entire instance</tspan></text>
+<text x="914" y="119" class="desc"><tspan class="lang-zh">有网络和存储，可使用 GPU</tspan><tspan class="lang-en">Networking, storage and optional GPU</tspan></text>
+<text x="914" y="139" class="desc"><tspan class="lang-zh">能否登录取决于 AMI</tspan><tspan class="lang-en">The AMI determines login access</tspan></text>
+<rect x="765" y="164" width="140" height="42" rx="9" fill="#fff" stroke="#b0c4d9" stroke-width="1.2"/>
+<text x="835" y="190" class=""><tspan class="lang-zh">启动程序与内核</tspan><tspan class="lang-en">Bootloader, kernel</tspan></text>
+<rect x="923" y="164" width="140" height="42" rx="9" fill="#fff" stroke="#b0c4d9" stroke-width="1.2"/>
+<text x="993" y="190" class=""><tspan class="lang-zh">应用 / BitLocker</tspan><tspan class="lang-en">App / BitLocker</tspan></text>
+<rect x="923" y="250" width="140" height="38" rx="9" fill="#fff" stroke="#b0c4d9" stroke-width="1.2"/>
+<text x="993" y="274" class="mono">/dev/tpmrm0</text>
+<path d="M993 206V247" class="lead" marker-end="url(#arrow1)"/>
+<text x="797" y="247" class="desc"><tspan class="lang-zh">启动时</tspan><tspan class="lang-en">Boot</tspan></text>
+<text x="797" y="267" class="desc"><tspan class="lang-zh">度量</tspan><tspan class="lang-en">hashes</tspan></text>
+<rect x="923" y="370" width="140" height="54" rx="9" fill="#08766f" stroke="none" stroke-width="1.2"/>
+<text x="993" y="403" class="white">NitroTPM</text>
+<path d="M993 288V367" class="lead" marker-end="url(#arrow1)"/>
+<path d="M835 206V397H920" class="lead" marker-end="url(#arrow1)"/>
+</svg></div><figcaption><span class="lang-zh">图中采用 Linux 设备路径。父实例上的 Firecracker 为 Sandbox 提供独立的虚拟网卡、磁盘和 vsock。网络和磁盘流量都不经过 vsock。Enclave 只通过 vsock 通信。</span><span class="lang-en">Device paths are for Linux. Firecracker on the parent exposes a virtual network interface, a disk and vsock as three separate devices. Network and disk traffic do not use vsock. An enclave communicates only through vsock.</span><sup><a href="#r2">[2]</a></sup><sup><a href="#r3">[3]</a></sup></figcaption></figure>
+<h3>Nitro Enclaves</h3>
+<p><span class="lang-zh">Enclave 的接口最少。它没有外部网络、持久存储或交互式登录，只能通过本地套接字（vsock）与父实例通信。一台父实例最多可运行 4 个 Enclave。</span><span class="lang-en">An enclave has the fewest interfaces. It has no external network, persistent storage or interactive login. It communicates with its parent only over a local socket (vsock). A parent instance can run up to four enclaves.</span><sup><a href="#r2">[2]</a></sup></p>
+<h3>Nitro Sandboxes</h3>
+<p><span class="lang-zh">Nitro Sandboxes 于 2026 年 11 月发布。每个工作负载运行在独立的轻量虚拟机中，应用无需改造。Amazon EKS 为每个 Pod 分配一个 Sandbox，Amazon ECS 为每个 Task 分配一个。也可以在 EC2 上用 Firecracker 自行启动。</span><span class="lang-en">AWS launched Nitro Sandboxes in November 2026. Each workload runs in its own lightweight VM without application changes. Amazon EKS assigns one sandbox per Pod and Amazon ECS assigns one per task. You can also launch sandboxes with Firecracker on EC2.</span><sup><a href="#r3">[3]</a></sup><sup><a href="#r4">[4]</a></sup></p>
+<p><span class="lang-zh">启动时选择的底层模式决定 Sandbox 是否有 NSM。启动后无法更改模式。</span><span class="lang-en">The launch mode determines whether NSM is available. You cannot change it later.</span></p>
+<div class="cap"><b><span class="lang-zh">表 2</span><span class="lang-en">Table 2</span></b><span class="lang-zh">Nitro Sandboxes 的底层模式</span><span class="lang-en">Underlying Nitro Sandboxes modes</span></div>
+<table aria-label="Nitro Sandboxes 的底层模式" data-label="Underlying Nitro Sandboxes modes">
+<thead>
+<tr>
+<th scope="col"><span class="lang-zh">模式</span><span class="lang-en">Mode</span></th>
+<th scope="col"><span class="lang-zh">父实例能否读写其内存</span><span class="lang-en">Can the parent read or write memory?</span></th>
+<th scope="col"><span class="lang-zh">NSM 与证明</span><span class="lang-en">NSM and attestation</span></th>
+<th scope="col"><span class="lang-zh">适用情况</span><span class="lang-en">When to use it</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><span class="lang-zh">confidential（默认）</span><span class="lang-en">confidential (default)</span></th>
+<td data-zh="父实例能否读写其内存" data-en="Can the parent read or write memory?"><div><span class="lang-zh">不能</span><span class="lang-en">No</span></div></td>
+<td data-zh="NSM 与证明" data-en="NSM and attestation"><div><span class="lang-zh">有</span><span class="lang-en">Available</span></div></td>
+<td data-zh="适用情况" data-en="When to use it"><div><span class="lang-zh">要对父实例管理员保密</span><span class="lang-en">The parent administrator must not see workload data</span></div></td>
+</tr>
+<tr>
+<th scope="row">direct</th>
+<td data-zh="父实例能否读写其内存" data-en="Can the parent read or write memory?"><div><span class="lang-zh">能</span><span class="lang-en">Yes</span></div></td>
+<td data-zh="NSM 与证明" data-en="NSM and attestation"><div><span class="lang-zh">没有</span><span class="lang-en">Unavailable</span></div></td>
+<td data-zh="适用情况" data-en="When to use it"><div><span class="lang-zh">Sandbox 与父实例由同一可信方运维</span><span class="lang-en">One trusted team operates both VMs</span></div></td>
+</tr>
+</tbody></table>
+<aside class="note"><div><span class="lang-zh"><strong>注意两层模式的区别。</strong> EKS 和 ECS 使用 isolated 和 confidential 两个名称，其中 isolated 不等于底层的 direct。按 EKS 文档，isolated Pod 也会产生镜像和策略度量值。它与 confidential Pod 的区别在于默认信任节点及其运维人员。</span><span class="lang-en"><strong>The service and VM modes have different meanings.</strong> EKS and ECS use the names isolated and confidential. The isolated and direct modes are distinct. EKS documents image and policy measurements for isolated Pods as well. An isolated Pod trusts the node and its operators by default.</span><sup><a href="#r5">[5]</a></sup></div></aside>
+<h3><span class="lang-zh">EC2 实例与 NitroTPM</span><span class="lang-en">EC2 instances with NitroTPM</span></h3>
+<p><span class="lang-zh">NitroTPM 在启动过程中记录各阶段的哈希，这个过程称为“度量启动”。实例必须使用已启用 NitroTPM 的 AMI，并以 UEFI 模式启动。<sup><a href="#r6">[6]</a></sup> 要证明整套系统的内容，还需使用 Attestable AMI。这种镜像专为证明而构建，可以预先计算度量值。</span><span class="lang-en">NitroTPM records hashes at each stage of boot. This process is called measured boot. The instance needs an AMI with NitroTPM enabled and must boot in UEFI mode.<sup><a href="#r6">[6]</a></sup> To attest to the full system, use an Attestable AMI. These images are built so that expected measurements can be calculated in advance.</span><sup><a href="#r7">[7]</a></sup></p>
+</section>
+<section id="s4">
+<h2><span class="lang-zh">功能与证明机制</span><span class="lang-en">Device capabilities and attestation</span></h2>
+<div class="cap"><b><span class="lang-zh">表 3</span><span class="lang-en">Table 3</span></b><span class="lang-zh">设备功能对比</span><span class="lang-en">Device capabilities</span></div>
+<table aria-label="设备功能对比" data-label="Device capabilities">
+<thead>
+<tr>
+<th scope="col"><span class="lang-zh">功能</span><span class="lang-en">Capability</span></th>
+<th scope="col" class="nsm">NSM</th>
+<th scope="col" class="tpm">NitroTPM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><span class="lang-zh">签发 AWS 证明文档</span><span class="lang-en">AWS attestation document</span></th>
+<td class="nsm" data-zh="NSM" data-en="NSM"><div><span class="lang-zh">支持</span><span class="lang-en">Supported</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">支持</span><span class="lang-en">Supported</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">读取与扩展 PCR</span><span class="lang-en">Read and extend PCRs</span></th>
+<td class="nsm" data-zh="NSM" data-en="NSM"><div><span class="lang-zh">支持</span><span class="lang-en">Supported</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">支持</span><span class="lang-en">Supported</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">随机数</span><span class="lang-en">Random numbers</span></th>
+<td class="nsm" data-zh="NSM" data-en="NSM"><div><span class="lang-zh">支持</span><span class="lang-en">Supported</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">支持</span><span class="lang-en">Supported</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">锁定指定 PCR</span><span class="lang-en">Lock individual PCRs</span></th>
+<td class="nsm" data-zh="NSM" data-en="NSM"><div><span class="lang-zh">支持，锁定后不能再改</span><span class="lang-en">A locked PCR cannot be changed</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">没有对应的 NSM 式锁定命令</span><span class="lang-en">No equivalent to the NSM lock command</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">生成与保存密钥</span><span class="lang-en">Generate and store keys</span></th>
+<td class="nsm" data-zh="NSM" data-en="NSM"><div><span class="lang-zh">不支持</span><span class="lang-en">Unsupported</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">支持，密钥在停止再启动、更换根卷后仍保留<sup><a href="#r8">[8]</a></sup></span><span class="lang-en">Keys persist across stop/start cycles and root volume replacement<sup><a href="#r8">[8]</a></sup></span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">签名与加解密</span><span class="lang-en">Sign, encrypt and decrypt</span></th>
+<td class="nsm" data-zh="NSM" data-en="NSM"><div><span class="lang-zh">不支持，需由程序自行实现</span><span class="lang-en">The application must perform these operations</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">支持</span><span class="lang-en">Supported</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">封存（PCR 匹配才能解开）</span><span class="lang-en">Seal data to PCR values</span></th>
+<td class="nsm" data-zh="NSM" data-en="NSM"><div><span class="lang-zh">不支持，通常用 KMS 策略达到类似效果</span><span class="lang-en">Unsupported. KMS policies offer a similar control</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">支持，BitLocker 即采用此方式</span><span class="lang-en">Supported. BitLocker uses this mechanism</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">接口</span><span class="lang-en">Interface</span></th>
+<td class="nsm" data-zh="NSM" data-en="NSM"><div><span class="lang-zh">AWS 自定义，CBOR 消息</span><span class="lang-en">AWS-specific CBOR messages</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">TPM 2.0 标准，外加 AWS 厂商命令</span><span class="lang-en">TPM 2.0 with AWS vendor commands</span></div></td>
+</tr>
+</tbody></table>
+<p class="fn"><span class="lang-zh">NSM 开源接口库定义了 7 种请求，分别为 <code>DescribePCR</code>、<code>ExtendPCR</code>、<code>LockPCR</code>、<code>LockPCRs</code>、<code>DescribeNSM</code>、<code>Attestation</code>、<code>GetRandom</code>。</span><span class="lang-en">The seven requests in the open source NSM library are <code>DescribePCR</code>, <code>ExtendPCR</code>, <code>LockPCR</code>, <code>LockPCRs</code>, <code>DescribeNSM</code>, <code>Attestation</code>, and <code>GetRandom</code>.</span><sup><a href="#r9">[9]</a></sup></p>
+<h3><span class="lang-zh">证明文档的生成路径</span><span class="lang-en">How each device obtains an attestation document</span></h3>
+<p><span class="lang-zh">AWS 为 NitroTPM 增加了厂商自定义命令，让 NSM 请求可以通过 TPM 通道传输。AWS 开源工具 <code>nitro-tpm-attest</code> 直接引用 NSM 接口库，发送 <code>Request::Attestation</code>。</span><span class="lang-en">AWS added a vendor command to NitroTPM that carries an NSM request over the TPM interface. The open source AWS tool <code>nitro-tpm-attest</code> imports the NSM library and sends <code>Request::Attestation</code>.</span><sup><a href="#r10">[10]</a></sup></p>
+<div class="cap"><b><span class="lang-zh">图 2</span><span class="lang-en">Figure 2</span></b><span class="lang-zh">三种环境获取证明文档的路径</span><span class="lang-en">Attestation request paths</span></div>
+<figure><div class="diagram" tabindex="0" role="region" aria-label="三种环境获取证明文档的路径" data-label="Attestation request paths">
+<svg viewBox="0 0 1080 318" role="img" aria-label="Enclave 和 confidential Sandbox 经 /dev/nsm 发送请求。EC2 通过 TPM 厂商命令发送相同类型的请求，由 Nitro 系统签发证明文档。" data-label="Enclaves and confidential sandboxes use /dev/nsm. EC2 wraps the NSM request in a TPM vendor command. The Nitro System signs the attestation document.">
+<defs><marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526d8b"/></marker></defs>
+<rect x="4" y="10" width="206" height="74" rx="9" fill="#edf6ff" stroke="#72ace9" stroke-width="1.2"/>
+<text x="107" y="40" class="title">Enclave</text>
+<text x="107" y="64" class="desc"><tspan class="lang-zh">程序调用 NSM 接口库</tspan><tspan class="lang-en">App uses NSM library</tspan></text>
+<rect x="4" y="122" width="206" height="74" rx="9" fill="#edf6ff" stroke="#72ace9" stroke-width="1.2"/>
+<text x="107" y="152" class="title"><tspan class="lang-zh">Sandbox（confidential）</tspan><tspan class="lang-en">Sandbox (confidential)</tspan></text>
+<text x="107" y="176" class="desc"><tspan class="lang-zh">程序调用 NSM 接口库</tspan><tspan class="lang-en">App uses NSM library</tspan></text>
+<rect x="4" y="234" width="206" height="74" rx="9" fill="#eaf9f6" stroke="#65b7a9" stroke-width="1.2"/>
+<text x="107" y="264" class="title"><tspan class="lang-zh">EC2 实例</tspan><tspan class="lang-en">EC2 instance</tspan></text>
+<text x="107" y="288" class="desc">nitro-tpm-attest</text>
+<rect x="266" y="66" width="262" height="74" rx="9" fill="#edf6ff" stroke="#72ace9" stroke-width="1.2"/>
+<text x="397" y="96" class="mono">/dev/nsm</text>
+<text x="397" y="120" class="desc"><tspan class="lang-zh">直接发送 NSM 请求</tspan><tspan class="lang-en">Send the NSM request directly</tspan></text>
+<rect x="266" y="234" width="262" height="74" rx="9" fill="#eaf9f6" stroke="#65b7a9" stroke-width="1.2"/>
+<text x="397" y="264" class="mono">/dev/tpmrm0</text>
+<text x="397" y="288" class="desc"><tspan class="lang-zh">用 TPM 命令封装 NSM 请求</tspan><tspan class="lang-en">Wrap the request in a TPM command</tspan></text>
+<rect x="592" y="110" width="184" height="100" rx="9" fill="#e9f0f9" stroke="#b6cbe3" stroke-width="1.2"/>
+<text x="684" y="150" class="title"><tspan class="lang-zh">Nitro 系统</tspan><tspan class="lang-en">Nitro System</tspan></text>
+<text x="684" y="176" class="desc"><tspan class="lang-zh">写入 PCR 值并签名</tspan><tspan class="lang-en">Add PCR values and sign</tspan></text>
+<rect x="838" y="89" width="238" height="142" rx="9" fill="#fff" stroke="#b0c4d9" stroke-width="1.2"/>
+<text x="957" y="121" class="title"><tspan class="lang-zh">证明文档</tspan><tspan class="lang-en">Attestation document</tspan></text>
+<text x="957" y="150" class="desc"><tspan class="lang-zh">CBOR 编码</tspan><tspan class="lang-en">CBOR encoding</tspan></text>
+<text x="957" y="174" class="desc"><tspan class="lang-zh">COSE 签名，ECDSA P-384</tspan><tspan class="lang-en">COSE signature, ECDSA P-384</tspan></text>
+<text x="957" y="198" class="desc"><tspan class="lang-zh">同一 AWS 根证书</tspan><tspan class="lang-en">Same AWS root certificate</tspan></text>
+<path d="M210 47 263 90" class="lead" marker-end="url(#arrow2)"/>
+<path d="M210 159 263 116" class="lead" marker-end="url(#arrow2)"/>
+<path d="M210 271H263" class="lead" marker-end="url(#arrow2)"/>
+<path d="M528 103 589 140" class="lead" marker-end="url(#arrow2)"/>
+<path d="M528 271 589 180" class="lead" marker-end="url(#arrow2)"/>
+<path d="M776 160H835" class="lead" marker-end="url(#arrow2)"/>
+</svg></div><figcaption><span class="lang-zh">两类文档的验签流程基本可以共用。解析 PCR 时，NSM 文档读取 <code>pcrs</code> 字段，NitroTPM 文档读取 <code>nitrotpm_pcrs</code> 字段。</span><span class="lang-en">Both formats can share most signature verification logic. Read PCR values from <code>pcrs</code> in NSM documents and <code>nitrotpm_pcrs</code> in NitroTPM documents.</span><sup><a href="#r9">[9]</a></sup><sup><a href="#r11">[11]</a></sup></figcaption></figure>
+</section>
+<section id="s5">
+<h2><span class="lang-zh">PCR 含义对照</span><span class="lang-en">What each PCR measures</span></h2>
+<p><span class="lang-zh">Enclaves 和 Sandboxes 的 PCR 编号大体一致，但 PCR0 的计算方式不同。NitroTPM 沿用 TPM 的编号习惯，相同编号对应的内容也可能完全不同。</span><span class="lang-en">Enclaves and sandboxes use similar PCR assignments, but calculate PCR0 differently. NitroTPM follows TPM conventions, so the same PCR number can refer to a different measurement.</span></p>
+<div class="cap"><b><span class="lang-zh">表 4</span><span class="lang-en">Table 4</span></b><span class="lang-zh">主要 PCR 的含义</span><span class="lang-en">PCR assignments</span></div>
+<table aria-label="主要 PCR 的含义" data-label="PCR assignments">
+<thead>
+<tr>
+<th scope="col"><span class="lang-zh">编号</span><span class="lang-en">Register</span></th>
+<th scope="col" class="nsm">Nitro Enclaves</th>
+<th scope="col" class="nsm">Nitro Sandboxes<br><small>confidential</small></th>
+<th scope="col" class="tpm">NitroTPM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">PCR0</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">Enclave 镜像</span><span class="lang-en">Enclave image</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">镜像，另含启动设置标志</span><span class="lang-en">Image and launch flags</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">固件代码，固定值</span><span class="lang-en">Firmware code, fixed value</span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR1</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">内核与引导部分</span><span class="lang-en">Kernel and bootstrap components</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">内核、命令行、首个 initrd</span><span class="lang-en">Kernel, command line and first initrd</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">固件数据，固定值</span><span class="lang-en">Firmware data, fixed value</span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR2</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">应用</span><span class="lang-en">Application</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">其余 initrd</span><span class="lang-en">Remaining initrds</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">可扩展固件代码</span><span class="lang-en">Extensible firmware code</span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR3</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">父实例的 IAM role</span><span class="lang-en">Parent IAM role</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">父实例的 IAM role</span><span class="lang-en">Parent IAM role</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">可扩展固件数据</span><span class="lang-en">Extensible firmware data</span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR4</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">父实例 ID</span><span class="lang-en">Parent instance ID</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">父实例 ID</span><span class="lang-en">Parent instance ID</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh"><strong>启动程序代码</strong></span><span class="lang-en"><strong>Bootloader code</strong></span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR5</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">未列为标准度量</span><span class="lang-en">No standard measurement listed</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">启动时的 PCI 设备</span><span class="lang-en">PCI devices at launch</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">启动程序配置与分区表</span><span class="lang-en">Bootloader configuration and partition table</span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR6</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">未列为标准度量</span><span class="lang-en">No standard measurement listed</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">整个镜像文件</span><span class="lang-en">Entire image file</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">主机平台厂商信息</span><span class="lang-en">Host platform vendor information</span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR7</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">未列为标准度量</span><span class="lang-en">No standard measurement listed</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">未列为标准度量</span><span class="lang-en">No standard measurement listed</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh"><strong>Secure Boot 策略</strong></span><span class="lang-en"><strong>Secure Boot policy</strong></span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR8</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">镜像签名证书</span><span class="lang-en">Image signing certificate</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">镜像签名证书（EKS、ECS 提供的镜像）</span><span class="lang-en">Image signing certificate for EKS and ECS images</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">由操作系统使用</span><span class="lang-en">Reserved for the operating system</span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR12</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">未列为标准度量</span><span class="lang-en">No standard measurement listed</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">未列为标准度量</span><span class="lang-en">No standard measurement listed</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh"><strong>启动命令行</strong></span><span class="lang-en"><strong>Boot command line</strong></span></div></td>
+</tr>
+<tr>
+<th scope="row">PCR17</th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">可由应用自定义</span><span class="lang-en">Available for application use</span></div></td>
+<td class="nsm" data-zh="Nitro Sandboxes confidential" data-en="Nitro Sandboxes confidential"><div><span class="lang-zh">EKS 用于记录 Pod 策略</span><span class="lang-en">EKS Pod policy</span></div></td>
+<td class="tpm" data-zh="NitroTPM" data-en="NitroTPM"><div><span class="lang-zh">未列入证明文档说明</span><span class="lang-en">Not listed in the attestation document specification</span></div></td>
+</tr>
+</tbody></table>
+<p class="fn"><span class="lang-zh">initrd 指启动时载入内存的初始文件系统。</span><span class="lang-en">An initrd is the initial file system loaded into memory at boot.</span><sup><a href="#r5">[5]</a></sup><sup><a href="#r12">[12]</a></sup><sup><a href="#r13">[13]</a></sup><sup><a href="#r14">[14]</a></sup></p>
+<ul>
+<li><span class="lang-zh"><strong>同一镜像在 Enclave 和 Sandbox 中的 PCR0 也不同。</strong> 不能把 <code>nitro-cli</code> 输出的 PCR0 直接用于 Sandbox。</span><span class="lang-en"><strong>The same image yields different PCR0 values in an enclave and a sandbox.</strong> Do not reuse the PCR0 value from <code>nitro-cli</code> for a sandbox.</span></li>
+<li><span class="lang-zh"><strong>Sandbox 不度量磁盘内容。</strong> 将需要证明的代码放入 initrd，或由 initrd 在挂载磁盘前完成校验。</span><span class="lang-en"><strong>Sandbox measurements exclude disk contents.</strong> Put code that needs attestation in the initrd, or have the initrd verify the disk before mounting it.</span></li>
+<li><span class="lang-zh"><strong>NitroTPM 的 PCR4 要配合 Attestable AMI 才能代表整套系统。</strong> 这类镜像的启动程序内嵌了后续内容的哈希，普通 AMI 没有这个保证。</span><span class="lang-en"><strong>PCR4 represents the full system only with an Attestable AMI.</strong> Its bootloader embeds hashes of what loads next. A regular AMI provides no such guarantee.</span></li>
+</ul>
+</section>
+<section id="s6">
+<h2><span class="lang-zh">与 AWS KMS 集成</span><span class="lang-en">Integration with AWS KMS</span></h2>
+<p><span class="lang-zh">三种环境采用相同的流程。AWS KMS 先验证证明文档，只有 PCR 值符合密钥策略才执行操作，然后用文档中的公钥加密返回结果。</span><span class="lang-en">All three environments use the same flow. AWS KMS verifies the attestation document and performs the operation only if the PCR values satisfy the key policy. It encrypts the result with the public key in the document.</span></p>
+<div class="cap"><b><span class="lang-zh">图 3</span><span class="lang-en">Figure 3</span></b><span class="lang-zh">基于证明的密钥释放流程</span><span class="lang-en">How attestation controls key release</span></div>
+<figure><ol class="release">
+<li><div class="stage"><b>1</b><span class="lang-zh">生成密钥对</span><span class="lang-en">Generate keys</span></div><span class="lang-zh">工作负载在受保护环境内生成 RSA 密钥对。</span><span class="lang-en">The workload generates an RSA key pair inside the protected environment.</span></li>
+<li><div class="stage"><b>2</b><span class="lang-zh">获取证明文档</span><span class="lang-en">Get attestation</span></div><span class="lang-zh">工作负载随请求提交公钥。Nitro 系统将公钥写入证明文档并签名。</span><span class="lang-en">The workload includes the public key in its request. Nitro signs the document containing that key.</span></li>
+<li><div class="stage"><b>3</b><span class="lang-zh">调用 KMS</span><span class="lang-en">Call KMS</span></div><span class="lang-zh">KMS 验证文档签名，并将 PCR 值与密钥策略比对。</span><span class="lang-en">KMS verifies the signature and checks the PCR values against the key policy.</span></li>
+<li><div class="stage"><b>4</b><span class="lang-zh">解密结果</span><span class="lang-en">Decrypt the result</span></div><span class="lang-zh">KMS 用公钥加密结果。只有环境内对应的私钥能解开。</span><span class="lang-en">KMS encrypts the result with the public key. Only the matching private key inside the environment can decrypt it.</span></li>
+</ol></figure>
+<div class="cap"><b><span class="lang-zh">表 5</span><span class="lang-en">Table 5</span></b><span class="lang-zh">调用路径与条件键</span><span class="lang-en">Request paths and condition keys</span></div>
+<p class="fn"><span class="lang-zh">下列条件键的前缀均为 <code>kms:RecipientAttestation:</code>。</span><span class="lang-en">All condition keys below use the prefix <code>kms:RecipientAttestation:</code>.</span></p>
+<table aria-label="调用路径与条件键" data-label="Request paths and condition keys">
+<thead>
+<tr>
+<th scope="col"><span class="lang-zh">环境</span><span class="lang-en">Environment</span></th>
+<th scope="col"><span class="lang-zh">到 KMS 的路径</span><span class="lang-en">Path to KMS</span></th>
+<th scope="col"><span class="lang-zh">建议校验的条件键</span><span class="lang-en">Recommended condition keys</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Nitro Enclaves</th>
+<td data-zh="到 KMS 的路径" data-en="Path to KMS"><div><span class="lang-zh">经 vsock，由父实例上的 KMS proxy 转发</span><span class="lang-en">The enclave sends the request over vsock to a KMS proxy on the parent</span></div></td>
+<td data-zh="建议校验的条件键" data-en="Recommended condition keys"><div><span class="lang-zh"><code>PCR0</code> 或 <code>ImageSha384</code>。如需减少镜像更新时的策略改动，可用 <code>PCR3</code> 加 <code>PCR8</code></span><span class="lang-en"><code>PCR0</code> or <code>ImageSha384</code>. To reduce policy changes during image updates, use <code>PCR3</code> with <code>PCR8</code></span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">Sandboxes（Firecracker）</span><span class="lang-en">Sandboxes (Firecracker)</span></th>
+<td data-zh="到 KMS 的路径" data-en="Path to KMS"><div><span class="lang-zh">经父实例提供的网络直接调用，或由父实例通过 vsock 转交</span><span class="lang-en">Call directly over the network provided by the parent, or send the request to the parent via vsock for forwarding</span></div></td>
+<td data-zh="建议校验的条件键" data-en="Recommended condition keys"><div><span class="lang-zh"><code>PCR0</code>，可再加 <code>PCR3</code></span><span class="lang-en"><code>PCR0</code>, optionally with <code>PCR3</code></span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">Sandboxes（EKS）</span><span class="lang-en">Sandboxes (EKS)</span></th>
+<td data-zh="到 KMS 的路径" data-en="Path to KMS"><div><span class="lang-zh">由 Sandbox 调用</span><span class="lang-en">The sandbox calls KMS</span></div></td>
+<td data-zh="建议校验的条件键" data-en="Recommended condition keys"><div><span class="lang-zh"><code>PCR17</code> 加 <code>PCR8:ServiceName</code>（值为 <code>eks.amazonaws.com</code>），两项都要</span><span class="lang-en">Check <code>PCR17</code> and require <code>PCR8:ServiceName</code> to equal <code>eks.amazonaws.com</code></span></div></td>
+</tr>
+<tr>
+<th scope="row">EC2 + NitroTPM</th>
+<td data-zh="到 KMS 的路径" data-en="Path to KMS"><div><span class="lang-zh">实例直接调用</span><span class="lang-en">The instance calls KMS directly</span></div></td>
+<td data-zh="建议校验的条件键" data-en="Recommended condition keys"><div><span class="lang-zh"><code>NitroTPMPCR4</code> 加 <code>NitroTPMPCR12</code>。启用 Secure Boot 时可用 <code>NitroTPMPCR7</code></span><span class="lang-en"><code>NitroTPMPCR4</code> and <code>NitroTPMPCR12</code>. With Secure Boot enabled, you can also use <code>NitroTPMPCR7</code></span></div></td>
+</tr>
+</tbody></table>
+<p class="fn"><span class="lang-zh">条件键与调用路径的依据见相关 AWS 文档。</span><span class="lang-en">See the AWS documentation for the request paths and condition keys.</span><sup><a href="#r5">[5]</a></sup><sup><a href="#r12">[12]</a></sup><sup><a href="#r13">[13]</a></sup><sup><a href="#r15">[15]</a></sup><sup><a href="#r16">[16]</a></sup></p>
+<h3><span class="lang-zh">Firecracker 启动的 Sandbox 密钥策略示例</span><span class="lang-en">Example key policy condition for a sandbox launched with Firecracker</span></h3>
+<pre>"Condition": {
+  "StringEqualsIgnoreCase": {
+    <em>"kms:RecipientAttestation:PCR0"</em>: "<i><span class="lang-zh">&lt;PCR0 值&gt;</span><span class="lang-en">&lt;PCR0 value&gt;</span></i>",
+    <em>"kms:RecipientAttestation:PCR3"</em>: "<i><span class="lang-zh">&lt;PCR3 值&gt;</span><span class="lang-en">&lt;PCR3 value&gt;</span></i>"
+  }
+}</pre>
+<aside class="note"><div><span class="lang-zh"><strong>不要只校验 PCR3 或 PCR4。</strong> Sandbox 在 debug 模式下会将 PCR0、PCR1、PCR2、PCR5 和 PCR6 归零，PCR3 和 PCR4 仍保留真实值。如果策略只检查父实例的身份信息，KMS 仍可能向调试中的 Sandbox 释放密钥。</span><span class="lang-en"><strong>Do not rely on PCR3 or PCR4 alone.</strong> A sandbox in debug mode sets PCR0, PCR1, PCR2, PCR5 and PCR6 to zero. PCR3 and PCR4 retain their actual values. If the policy checks only the parent identity, KMS can still release a key to a sandbox in debug mode.</span><sup><a href="#r13">[13]</a></sup></div></aside>
+</section>
+<section id="s7">
+<h2><span class="lang-zh">安全边界</span><span class="lang-en">Security boundaries</span></h2>
+<div class="cap"><b><span class="lang-zh">表 6</span><span class="lang-en">Table 6</span></b><span class="lang-zh">各环境的保护范围</span><span class="lang-en">What each environment protects</span></div>
+<table aria-label="各环境的保护范围" data-label="What each environment protects">
+<thead>
+<tr>
+<th scope="col"><span class="lang-zh">问题</span><span class="lang-en">Security question</span></th>
+<th scope="col" class="nsm">Nitro Enclaves</th>
+<th scope="col" class="nsm"><span class="lang-zh">Sandboxes（confidential）</span><span class="lang-en">Sandboxes (confidential)</span></th>
+<th scope="col" class="tpm">EC2 + NitroTPM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><span class="lang-zh">能否阻止主机管理员读内存</span><span class="lang-en">Can it prevent an administrator from reading memory?</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">能</span><span class="lang-en">Yes</span></div></td>
+<td class="nsm" data-zh="Sandboxes（confidential）" data-en="Sandboxes (confidential)"><div><span class="lang-zh">能</span><span class="lang-en">Yes</span></div></td>
+<td class="tpm" data-zh="EC2 + NitroTPM" data-en="EC2 + NitroTPM"><div><span class="lang-zh">设备本身不能，需要做成无法登录的 AMI</span><span class="lang-en">NitroTPM alone cannot. Use an AMI with no interactive access</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">磁盘数据</span><span class="lang-en">Data on disk</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">无持久存储</span><span class="lang-en">No persistent storage</span></div></td>
+<td class="nsm" data-zh="Sandboxes（confidential）" data-en="Sandboxes (confidential)"><div><span class="lang-zh">父实例可读块设备，需在 Sandbox 内加密</span><span class="lang-en">The parent can read the block device. Encrypt data inside the sandbox</span></div></td>
+<td class="tpm" data-zh="EC2 + NitroTPM" data-en="EC2 + NitroTPM"><div><span class="lang-zh">可用 NitroTPM 或 KMS 保护磁盘密钥</span><span class="lang-en">Protect disk keys with NitroTPM or KMS</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">网络数据</span><span class="lang-en">Network traffic</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">只有 vsock，由父实例转发</span><span class="lang-en">Only vsock, relayed by the parent</span></div></td>
+<td class="nsm" data-zh="Sandboxes（confidential）" data-en="Sandboxes (confidential)"><div><span class="lang-zh">父实例可观察和篡改未加密流量，应使用 TLS</span><span class="lang-en">The parent can inspect and modify unencrypted traffic. Use TLS</span></div></td>
+<td class="tpm" data-zh="EC2 + NitroTPM" data-en="EC2 + NitroTPM"><div><span class="lang-zh">使用 TLS</span><span class="lang-en">Use TLS</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">可用性</span><span class="lang-en">Availability</span></th>
+<td class="nsm" data-zh="Nitro Enclaves" data-en="Nitro Enclaves"><div><span class="lang-zh">父实例停止则终止</span><span class="lang-en">Stops when the parent stops</span></div></td>
+<td class="nsm" data-zh="Sandboxes（confidential）" data-en="Sandboxes (confidential)"><div><span class="lang-zh">父实例停止则终止，也可被父实例主动中止</span><span class="lang-en">Stops with the parent. The parent can also terminate it directly</span></div></td>
+<td class="tpm" data-zh="EC2 + NitroTPM" data-en="EC2 + NitroTPM"><div><span class="lang-zh">实例自身的生命周期</span><span class="lang-en">Tied to the instance’s own lifecycle</span></div></td>
+</tr>
+</tbody></table>
+<p><span class="lang-zh">Sandbox 支持网络和块存储，还需要处理两处容易遗漏的边界。</span><span class="lang-en">Network and block storage support in a sandbox adds two security considerations.</span></p>
+<ul>
+<li><span class="lang-zh"><strong>EBS 加密无法对父实例保密。</strong> 父实例挂载卷后，看到的是解密后的数据。</span><span class="lang-en"><strong>EBS encryption does not hide data from the parent.</strong> The parent sees decrypted data when it mounts the volume.</span></li>
+<li><span class="lang-zh"><strong>自行使用 Firecracker 时，需要阻止 Sandbox 访问父实例的 IMDS。</strong> 如果父实例转发流量，Sandbox 可能通过实例元数据服务获取父实例的 IAM 角色凭证。仅靠 IMDSv2 无法阻止这种访问。应在父实例上拒绝从 Sandbox 发往 <code>169.254.169.254</code> 的流量。</span><span class="lang-en"><strong>When running Firecracker yourself, block sandbox access to the parent’s Instance Metadata Service (IMDS).</strong> If the parent forwards traffic, a sandbox might retrieve the parent’s IAM role credentials through IMDS. IMDSv2 alone does not prevent this. On the parent, deny traffic from the sandbox to <code>169.254.169.254</code>.</span><sup><a href="#r3">[3]</a></sup></li>
+</ul>
+</section>
+<section id="s8">
+<h2><span class="lang-zh">选型建议</span><span class="lang-en">How to choose</span></h2>
+<div class="cap"><b><span class="lang-zh">图 4</span><span class="lang-en">Figure 4</span></b><span class="lang-zh">从工作负载需求选择运行环境</span><span class="lang-en">Choosing an environment for your workload</span></div>
+<figure><div class="decision">
+<div class="question"><span class="lang-zh">需要 GPU、标准 TPM，或整台实例只运行一个应用？</span><span class="lang-en">Do you need a GPU, a standard TPM or a whole instance for one application?</span></div><div class="branch"><span class="lang-zh">是</span><span class="lang-en">Yes</span></div>
+<div class="answer instance"><strong>EC2 + NitroTPM</strong><span class="lang-zh">如需对管理员保密，再使用禁止交互式登录的 Attestable AMI。</span><span class="lang-en">To keep data private from administrators, add an Attestable AMI with no interactive access.</span></div>
+<div class="branch next"><span class="lang-zh">否</span><span class="lang-en">No</span></div>
+<div class="question"><span class="lang-zh">敏感逻辑很小，可以拆出来，且不需要网络或磁盘？</span><span class="lang-en">Can you separate a small sensitive task that needs no network or disk?</span></div><div class="branch"><span class="lang-zh">是</span><span class="lang-en">Yes</span></div>
+<div class="answer"><strong>Nitro Enclaves</strong><span class="lang-zh">对外接口最少，通常需要改造应用。</span><span class="lang-en">An enclave exposes the fewest interfaces. Applications usually need changes.</span></div>
+<div class="branch next"><span class="lang-zh">否</span><span class="lang-en">No</span></div>
+<div class="question"><span class="lang-zh">多个工作负载共用实例时，需要对运维人员保密？</span><span class="lang-en">On a shared instance, must workloads keep data private from operators?</span></div><div class="branch split"></div>
+<div class="answer"><div class="option"><b><span class="lang-zh">是</span><span class="lang-en">Yes</span></b><div><span class="lang-zh"><strong>Nitro Sandboxes</strong> 选 confidential 模式，并用 KMS 校验证明。</span><span class="lang-en">Use <strong>Nitro Sandboxes</strong> in confidential mode with KMS attestation checks.</span></div></div><div class="option"><b><span class="lang-zh">否</span><span class="lang-en">No</span></b><div><span class="lang-zh"><strong>Nitro Sandboxes</strong> 选 EKS 或 ECS 的 isolated 模式。</span><span class="lang-en">Use <strong>Nitro Sandboxes</strong> in isolated mode on EKS or ECS.</span></div></div></div>
+</div><figcaption><span class="lang-zh">本图根据前述特性和 AWS 使用场景归纳，供选型参考，非 AWS 官方决策图。</span><span class="lang-en">The author created this chart from the features and use cases described by AWS. It is not an official AWS decision chart.</span></figcaption></figure>
+<div class="cap"><b><span class="lang-zh">表 7</span><span class="lang-en">Table 7</span></b><span class="lang-zh">典型场景</span><span class="lang-en">Common use cases</span></div>
+<table aria-label="典型场景" data-label="Common use cases">
+<thead>
+<tr>
+<th scope="col"><span class="lang-zh">场景</span><span class="lang-en">Scenario</span></th>
+<th scope="col"><span class="lang-zh">建议</span><span class="lang-en">Recommendation</span></th>
+<th scope="col"><span class="lang-zh">理由</span><span class="lang-en">Reason</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><span class="lang-zh">运行 AI agent 生成的代码</span><span class="lang-en">Run code generated by an AI agent</span></th>
+<td data-zh="建议" data-en="Recommendation"><div><span class="lang-zh">Nitro Sandboxes，isolated</span><span class="lang-en">Nitro Sandboxes, isolated</span></div></td>
+<td data-zh="理由" data-en="Reason"><div><span class="lang-zh">防止不可信代码影响节点和其他 Pod</span><span class="lang-en">Protect the node and other Pods from untrusted code</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">多租户 SaaS 处理客户机密</span><span class="lang-en">Handle customer secrets in a multitenant SaaS application</span></th>
+<td data-zh="建议" data-en="Recommendation"><div><span class="lang-zh">Nitro Sandboxes，confidential</span><span class="lang-en">Nitro Sandboxes, confidential</span></div></td>
+<td data-zh="理由" data-en="Reason"><div><span class="lang-zh">可向客户证明运维人员读不到运行中的内存</span><span class="lang-en">Demonstrate to customers that operators cannot read workload memory</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">私钥签名、身份信息解密</span><span class="lang-en">Sign with a private key or decrypt personal data</span></th>
+<td data-zh="建议" data-en="Recommendation"><div>Nitro Enclaves</div></td>
+<td data-zh="理由" data-en="Reason"><div><span class="lang-zh">任务小，适合接口最少的环境</span><span class="lang-en">Small tasks fit an environment with minimal interfaces</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">Windows 磁盘加密（BitLocker）</span><span class="lang-en">Encrypt Windows disks with BitLocker</span></th>
+<td data-zh="建议" data-en="Recommendation"><div>EC2 + NitroTPM</div></td>
+<td data-zh="理由" data-en="Reason"><div><span class="lang-zh">需要标准 TPM 2.0</span><span class="lang-en">Requires a standard TPM 2.0 device</span></div></td>
+</tr>
+<tr>
+<th scope="row"><span class="lang-zh">GPU 推理并保护模型权重</span><span class="lang-en">Run GPU inference while protecting model weights</span></th>
+<td data-zh="建议" data-en="Recommendation"><div>EC2 + NitroTPM + Attestable AMI</div></td>
+<td data-zh="理由" data-en="Reason"><div><span class="lang-zh">Sandboxes 目前不支持 GPU 直通</span><span class="lang-en">Sandboxes currently lack GPU passthrough</span></div></td>
+</tr>
+</tbody></table>
+</section>
+<section id="s9">
+<h2><span class="lang-zh">参考资料</span><span class="lang-en">References</span></h2>
+<ol class="refs">
+<li id="r1"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/nitrotpm.html" target="_blank" rel="noopener noreferrer">NitroTPM for Amazon EC2 instances<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r2"><a href="https://docs.aws.amazon.com/enclaves/latest/user/nitro-enclave.html" target="_blank" rel="noopener noreferrer">What is Nitro Enclaves?<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r3"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nitro-sandboxes.html" target="_blank" rel="noopener noreferrer">Isolate workloads with AWS Nitro Sandboxes<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r4"><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/nitro-sandboxes-eks-ecs-ec2/" target="_blank" rel="noopener noreferrer">Introducing AWS Nitro Sandboxes on Amazon EKS, ECS and EC2<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r5"><a href="https://docs.aws.amazon.com/eks/latest/userguide/sandboxing-security-model.html" target="_blank" rel="noopener noreferrer"><span class="lang-zh">Amazon EKS：Security model and parent instance trust assumptions</span><span class="lang-en">Amazon EKS — Security model and parent instance trust assumptions</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r6"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enable-nitrotpm-prerequisites.html" target="_blank" rel="noopener noreferrer">Requirements for using NitroTPM<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r7"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/nitrotpm-attestation.html" target="_blank" rel="noopener noreferrer">Amazon EC2 instance attestation<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r8"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/working-with-isolated-amis.html" target="_blank" rel="noopener noreferrer">Updating Attestable AMIs that have no interactive access<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r9"><a href="https://github.com/aws/aws-nitro-enclaves-nsm-api" target="_blank" rel="noopener noreferrer"><span class="lang-zh">aws-nitro-enclaves-nsm-api（源代码）</span><span class="lang-en">aws-nitro-enclaves-nsm-api (source code)</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r10"><a href="https://github.com/aws/NitroTPM-Tools" target="_blank" rel="noopener noreferrer"><span class="lang-zh">NitroTPM-Tools（源代码）</span><span class="lang-en">NitroTPM-Tools (source code)</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r11"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/nitrotpm-attestation-document-validate.html" target="_blank" rel="noopener noreferrer">Validate a NitroTPM Attestation Document<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r12"><a href="https://docs.aws.amazon.com/enclaves/latest/user/set-up-attestation.html" target="_blank" rel="noopener noreferrer"><span class="lang-zh">Nitro Enclaves：Cryptographic attestation</span><span class="lang-en">Nitro Enclaves — Cryptographic attestation</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r13"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/nitro-sandboxes-attestation.html" target="_blank" rel="noopener noreferrer">Attest a Nitro Sandbox<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r14"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/nitrotpm-attestation-document-content.html" target="_blank" rel="noopener noreferrer">NitroTPM Attestation Document contents<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r15"><a href="https://docs.aws.amazon.com/kms/latest/developerguide/conditions-nitro-enclave.html" target="_blank" rel="noopener noreferrer">KMS condition keys for Nitro Enclaves and Nitro Sandboxes<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+<li id="r16"><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/prepare-attestation-service.html" target="_blank" rel="noopener noreferrer"><span class="lang-zh">Prepare AWS KMS for attestation（NitroTPM）</span><span class="lang-en">Prepare AWS KMS for attestation (NitroTPM)</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></li>
+</ol></section></main>
+<footer><div class="wrap"><span>NSM vs NitroTPM · <span class="lang-zh">2026 年 12 月 23 日</span><span class="lang-en">December 23, 2026</span></span><a href="#top"><span class="lang-zh">回到顶部</span><span class="lang-en">Back to top</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12l8-8 8 8M12 4v16"/></svg></a></div></footer>
+<script>
+const root = document.documentElement
+const buttons = document.querySelectorAll('.language button')
+const menu = document.querySelector('nav .wrap')
+const links = Array.from(menu.querySelectorAll('a'))
+const sections = links.map(link => document.getElementById(link.hash.slice(1)))
+const labels = Array.from(document.querySelectorAll('[data-label]'), element =>
+  [element, element.getAttribute('aria-label'), element.dataset.label])
+
+function updateMenu() {
+  let index = 0
+  sections.forEach((section, i) => {
+    if (section.getBoundingClientRect().top <= 100) index = i
+  })
+  if (window.scrollY + innerHeight >= root.scrollHeight - 2) index = links.length - 1
+  const active = links[index]
+  if (active.hasAttribute('aria-current')) return
+  links.forEach(link => link.removeAttribute('aria-current'))
+  active.setAttribute('aria-current', 'location')
+  if (menu.scrollWidth > menu.clientWidth) {
+    menu.scrollLeft = active.offsetLeft - (menu.clientWidth - active.offsetWidth) / 2
+  }
+}
+
+function applyLanguage(lang) {
+  const chinese = lang === 'zh-CN'
+  root.lang = lang
+  document.title = chinese ? 'NSM vs NitroTPM｜AWS 技术对比报告' : 'NSM vs NitroTPM | AWS technical comparison'
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.lang === lang)))
+  document.querySelector('nav').setAttribute('aria-label', chinese ? '报告目录' : 'Report contents')
+  document.querySelector('.print').setAttribute('aria-label', chinese ? '打印或保存为 PDF' : 'Print or save as PDF')
+  labels.forEach(([node, zh, en]) => node.setAttribute('aria-label', chinese ? zh : en))
+  links.forEach(link => link.removeAttribute('aria-current'))
+  updateMenu()
+}
+applyLanguage(root.lang)
+buttons.forEach(button => button.addEventListener('click', () => applyLanguage(button.lang)))
+window.addEventListener('pageshow', event => {
+  if (event.persisted) applyLanguage(preferredLanguage())
+})
+window.addEventListener('scroll', updateMenu, {passive:true})
+window.addEventListener('resize', updateMenu)
+
+</script>
+</body>
+</html>
