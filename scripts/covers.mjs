@@ -27,7 +27,14 @@ for (const slug of slugs) {
     const context = await browser.newContext({ locale, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     await page.goto(pathToFileURL(join(root, 'notes', slug, 'index.html')).href, { waitUntil: 'load' });
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(400);
+    // Some notes ignore the browser locale; click their language button if needed.
+    const current = await page.evaluate(() => document.documentElement.lang.toLowerCase().split('-')[0]);
+    if (current !== lang) {
+      const btn = page.locator(`button[lang^="${lang}"], button[data-lang^="${lang}"]`).first();
+      if (await btn.count()) await btn.click();
+    }
+    await page.waitForTimeout(400);
     const out = join(root, 'covers', `${slug}.${lang}.png`);
     await page.screenshot({ path: out });
     console.log('wrote', out);

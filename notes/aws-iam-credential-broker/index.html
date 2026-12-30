@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS IAM Credential Broker（预览版）与 IAM for Agents · 深度架构报告</title>
+<style>
+:root{--ink:#0d2443;--body:#425979;--blue:#1757c9;--sky:#edf5ff;--line:#d8e3f1;--gold:#f89c24}
+*{box-sizing:border-box}
+html{scroll-padding-top:84px}
+body{margin:0;color:var(--ink);font:16px/1.78 "Helvetica Neue","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:white;-webkit-font-smoothing:antialiased}
+.wrap{width:min(1120px,89%);margin:auto}
+a{color:var(--blue);text-underline-offset:.23em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #c05d04;outline-offset:4px}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:3}
+.bar,.brand,nav,.print,.meta,.label,.actions,.rowtitle{display:flex;align-items:center}
+.bar{height:68px;gap:34px}
+.brand{margin-right:auto;color:var(--ink);text-decoration:none;gap:10px;font-weight:700;font-size:17px}
+.brand svg{width:33px;height:36px}
+nav{gap:30px}
+nav a{font-size:14px;font-weight:500;color:var(--body);text-decoration:none;line-height:66px;border-bottom:2px solid transparent}
+nav a:hover,nav a[aria-current]{color:var(--blue);border-color:var(--blue)}
+.print{border:1px solid #c3d3e6;border-radius:7px;background:white;gap:8px;padding:6px 14px;font-size:14px;font-weight:500}
+.print:hover{background:var(--sky)}
+.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(105deg,#f7faff 15%,#ecf5ff 68%,#dfedff);border-bottom:1px solid var(--line)}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#4370b01a 1px,transparent 1px),linear-gradient(90deg,#4370b01a 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(90deg,transparent 35%,#000)}
+.cover{display:grid;grid-template-columns:55% 45%;align-items:center;padding:58px 0 62px}
+.meta{gap:16px;color:var(--body);font-size:14px}
+.tag{display:inline-flex;align-items:center;gap:7px;background:#fff1da;border:1px solid #ffd298;border-radius:5px;color:#8c4b00;font-size:13px;line-height:1.9;font-weight:600;padding:0 10px}
+.tag:before{content:"";background:#e6840c;border-radius:50%;width:7px;height:7px}
+h1,h2,h3,h4,p,figure{margin:0}
+h1{font-size:clamp(46px,5.2vw,72px);line-height:1.04;letter-spacing:-.052em;margin:21px 0 17px}
+.subtitle{color:var(--blue);font-size:clamp(20px,1.9vw,26px);line-height:1.45;font-weight:600}
+p{color:var(--body)}
+.summary{margin-top:15px;font-size:17px;max-width:33em}
+.art{display:block;width:112%;margin:-6% 0 -8% -4%}
+.section{padding:60px 0 66px}
+h2{font-size:clamp(26px,2.5vw,34px);line-height:1.38;letter-spacing:-.026em}
+.lead{margin-top:12px;max-width:53em;font-size:17px}
+h3{font-size:21px;line-height:1.45}
+h4{font-size:17px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);margin:29px 0 22px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.role{padding:25px 26px 28px}
+.role .icon{width:30px;height:30px;stroke-width:1.5;color:#446388}
+.rowtitle{gap:12px}
+.role.enhance{background:var(--sky);box-shadow:inset 0 4px var(--blue)}
+.enhance h3,.enhance .icon,.enhance .term{color:var(--blue)}
+.term{display:block;color:#516686;font-size:14px;line-height:1.45;font-weight:600;margin:14px 0 9px}
+.role p,.small,figcaption,footer{font-size:15px}
+.note{display:flex;gap:11px;align-items:flex-start;font-size:15px}
+.note .icon{color:var(--blue);margin-top:4px}
+strong{color:var(--ink)}
+.band{background:#f4f8fd;border-block:1px solid var(--line)}
+.diagram{margin:28px 0 32px;padding:24px 28px 20px;border-radius:14px;background:white;border:1px solid var(--line)}
+.diagram svg{width:100%;display:block}
+figcaption{color:var(--body);border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.compactFlow{display:none}
+.casehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.actions[hidden]{display:none}.actions{padding:4px;border:1px solid #cddbef;background:white;border-radius:10px;gap:4px}
+.actions button{border:none;background:none;border-radius:7px;padding:7px 16px;font-size:14px;color:var(--body);font-weight:600}
+.actions button:hover{background:var(--sky)}
+.actions [aria-pressed=true],.actions [aria-pressed=true]:hover{background:var(--blue);color:white}
+.example{border-left:3px solid var(--blue);padding-left:21px;margin-top:22px}
+.example p{margin-top:5px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:5%;margin:29px 0 38px}
+.split h3{margin-bottom:15px}
+.steps{margin:0;padding-left:1.45em;color:var(--body)}
+.steps li{padding-left:5px;margin:0 0 12px}
+.steps li::marker{color:var(--blue);font-weight:700}
+code,pre{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+code{font-size:.91em;overflow-wrap:anywhere}
+pre{font-size:14px;line-height:1.65;color:#eaf2ff;padding:21px 22px;background:#10294a;border-radius:10px;margin:0 0 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+pre b{color:#ffc66b;font-weight:500}
+table{width:100%;border-collapse:collapse;text-align:left;margin:22px 0 0;font-size:15px;color:var(--body)}
+th,td{padding:15px 18px;vertical-align:top;border-bottom:1px solid var(--line)}
+th{color:var(--ink);font-weight:600}
+thead{background:#e8f0fc}
+thead th{font-size:14px}
+tbody th{width:25%}
+td:nth-child(2){width:29%}
+.callout{margin-top:24px;background:#fff7e9;padding:18px 24px;border-left:4px solid var(--gold);color:#67431c;font-size:15px}
+.callout strong{color:#543716}
+.chosen{background:#e7f1ff}
+.chosen th{color:var(--blue)}
+.sources{padding-top:35px;margin-top:44px;border-top:1px solid #ccd9e9}
+.sources ul{display:grid;grid-template-columns:1fr 1fr;list-style:none;padding:0;column-gap:4%;margin:15px 0 0}
+.sources a{display:flex;align-items:center;justify-content:space-between;text-decoration:none;gap:8px;border-bottom:1px solid var(--line);padding:11px 0;font-size:15px}
+.sources a:after{content:"↗";font-size:17px}
+.sources a:hover{text-decoration:underline}
+footer{display:flex;gap:20px;justify-content:space-between;margin-top:26px;color:var(--body)}
+@media(max-width:1000px){
+ .wrap{width:91%}.role{padding:21px 18px}.role h3{font-size:18px}.role .icon{width:25px}.term{min-height:2.9em}
+ nav{gap:18px}.bar{gap:22px}.summary{font-size:16px}.diagram{padding:16px}.split{gap:3%}
+}
+@media(max-width:800px){
+ html{scroll-padding-top:104px}.bar{flex-wrap:wrap;gap:0;height:auto;padding-top:10px}.brand{font-size:16px}.brand svg{width:29px}
+ nav{order:3;width:100%;justify-content:space-between;margin-top:5px}nav a{line-height:40px}
+ .cover{grid-template-columns:1fr;padding:34px 0 0}.art{width:min(95%,415px);margin:-3% auto -3%}
+ h1{font-size:clamp(34px,9.7vw,54px);margin:18px 0 12px}.summary{max-width:100%}
+ .section{padding:38px 0}.roles,.split,.sources ul{display:block}.role{padding:22px}.term{min-height:0;margin:8px 0}
+ .role.enhance{box-shadow:inset 3px 0 var(--blue)}.role h3{font-size:20px}
+ .split>div+div{margin-top:26px}.split{margin-bottom:28px}
+ .diagram svg{display:none}.compactFlow{display:block}.compactFlow li+li{margin-top:16px}
+ .actions{margin-top:3px}.actions button{padding:6px 12px}.example{padding-left:15px}
+ .lead{font-size:16px}footer{flex-direction:column;gap:8px}
+}
+@media(max-width:620px){
+ .wrap{width:89%}.meta{font-size:13px;gap:10px}nav{gap:0}nav a{font-size:13px}
+ .print{padding:5px 9px;font-size:13px}.summary{font-size:15px}
+ table,tbody,tr,td,th{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ th,td{border:0;padding:0}tbody th,td:nth-child(2){width:100%}
+ tbody th{font-size:17px}td:nth-child(2){color:var(--blue);font-weight:500;margin:4px 0}
+ tr{padding:15px 0;border-bottom:1px solid var(--line)}.chosen{padding:15px 14px}
+ table{margin-top:10px}.callout{padding:14px 16px}pre{font-size:12px;padding:16px}.sources a{font-size:14px}
+}
+@page{size:A4;margin:15mm 14mm}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body{font-size:10pt;line-height:1.6}.wrap{width:100%}header,.actions,footer a,.compactFlow{display:none}
+ .sheet+.sheet{break-before:page}.section{padding:18px 0}.band{background:none;border:0}
+ .cover{grid-template-columns:56% 44%;padding:32px 18px}.art{width:108%;margin:0 -5%}
+ h1{font-size:39px}h2{font-size:24px}h3,.role h3{font-size:17px}h4{font-size:15px}.subtitle{font-size:17px}.lead,.summary{font-size:14px}
+ .roles{display:block;margin:20px 0}.role{padding:14px 18px}.role .icon{width:23px;height:23px}
+ .term{min-height:0;margin:4px 0;font-size:12px}.role p,.note,.small,figcaption,footer{font-size:13px}
+ .diagram{padding:12px;margin:20px 0}.diagram svg{display:block}.example,.example[hidden]{display:block;margin-top:18px}
+ .split{display:block;margin:20px 0}.split h3{margin:14px 0 10px}.steps li{margin-bottom:5px}
+ pre{font-size:12px;padding:12px 16px;line-height:1.4}table{font-size:12px;margin-top:15px}th,td{padding:9px 10px}
+ .callout{font-size:13px;margin-top:16px;padding:12px}.sources{padding-top:18px;margin-top:22px}
+ .sources ul{display:grid}.sources a{font-size:12px;padding:7px 0}.sources a:after{font-size:13px}
+}
+nav{gap:23px}
+.deep h3{margin:32px 0 10px}
+.deep .lead{max-width:54em}
+.deep p+p{margin-top:12px}
+.deep p{max-width:58em}
+.deep .note{margin-top:20px}
+.deep .callout,.deep .cardline{max-width:none}
+.lanes{margin:25px 0 10px;background:white;border:1px solid var(--line);border-radius:12px;padding:8px 26px}
+.lane{display:grid;grid-template-columns:1fr 26px 1.38fr 26px 1.08fr;gap:12px;align-items:center;text-align:center;padding:18px 0}
+.lane+.lane{border-top:1px solid var(--line)}
+.lane b,.lane span{display:block}
+.lane span{font-size:14px;line-height:1.65;color:var(--body);overflow-wrap:anywhere}
+.lane i{font:normal 24px/1 sans-serif;color:#7290b6}
+.lane .mid{border-radius:8px;background:var(--sky);padding:13px 10px;color:var(--blue)}
+.lane .neutral{background:#f1f4f8;color:var(--ink)}
+.lane .end{color:#884607;background:#fff6e7}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:5%;margin-top:26px}
+.pair>article{border-top:2px solid #a1c5fb}
+.pair h3{margin:16px 0 9px}
+.pair p,.deep table{font-size:15px}
+.deep th,.deep td{overflow-wrap:anywhere}
+.deep .steps{margin-top:13px}
+.cache{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.cache h3{margin-bottom:10px}
+.smallrefs{margin-top:16px;font-size:14px}
+.layer{padding-top:18px;margin-top:22px;border-top:1px solid var(--line)}
+.layer h3{margin-top:0}
+.callout a{color:#75420f}
+.actions{flex-wrap:wrap}
+.band table tbody tr:not(.chosen){background:#fff}
+@media screen and (max-width:1080px){
+ .bar{gap:16px}nav{gap:14px}nav a{font-size:13px}.brand{font-size:16px}.print{padding:6px 9px}
+}
+@media screen and (max-width:900px){
+ html{scroll-padding-top:110px}
+ .bar{display:grid;grid-template-columns:1fr auto;gap:0;height:auto;padding-top:8px}
+ nav{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,1fr);gap:0;margin-top:5px}
+ nav a{line-height:37px;text-align:center}
+ .lane{gap:4px}.lanes{padding:6px 12px}
+}
+@media screen and (max-width:620px){
+ html{scroll-padding-top:126px}
+ nav{grid-template-columns:repeat(4,1fr);row-gap:1px}nav a{line-height:30px}
+ .pair{display:block}.pair>article+article{margin-top:22px}
+ .lane{display:flex;flex-direction:column;gap:7px;padding:18px 0}
+ .lane .mid{width:100%;padding:10px}.lanes{padding:0 16px}.lane i{transform:rotate(90deg);font-size:21px}
+ .deep h3,.cache h3{font-size:19px}.deep td:before{display:block;font-size:12px;color:#526887;font-weight:400;margin-top:7px;content:attr(data-label)}
+ .deep td:nth-child(2){margin-bottom:7px}
+ .band .deep tbody tr:not(.chosen){background:transparent}
+ .deep tbody .chosen{padding-inline:12px}
+}
+@media print{
+ .deep h3,.cache h3{margin:18px 0 6px}.deep p+p{margin-top:6px}
+ .lanes{margin:14px 0 8px;padding:4px 12px}
+ .lane{gap:5px;padding:10px 0;font-size:13px}.lane .mid{padding:9px 4px}.lane span{font-size:12px}
+ .pair{margin-top:16px}.pair h3{margin-top:10px}.pair p,.deep table,.smallrefs{font-size:12.5px}
+ .deep .note,.cache,.layer{margin-top:13px}.cache,.layer{padding-top:7px}
+ .deep .sources{margin-top:18px;padding-top:0}.deep .sources h3{margin-top:12px}
+ .deep .sources a{padding:5px 0}
+ .deep p{max-width:none}
+ .section{break-inside:auto}
+}
+@media screen and (max-width:900px){nav{order:3}}
+@media print{
+ #flow .example{margin-top:10px}
+ #flow .diagram{margin:11px 0;padding:9px}
+ #flow .diagram svg{width:91%;margin:auto}
+ #flow figcaption{padding-top:8px;margin-top:6px}
+ #flow .cache h3{margin:4px 0}
+ #flow .cache p{font-size:12.5px}
+ #changes tbody th{width:32%}
+ #changes td:nth-child(2){width:23%}
+ #changes td,#changes th{padding:8px 10px}
+}
+html{overflow-anchor:none}
+.languages{display:inline-flex;align-items:center;border:1px solid #c3d3e6;border-radius:8px;gap:2px;padding:3px;white-space:nowrap;background:#f4f8fd}
+.languages button{border:0;padding:4px 10px;font-weight:600;font-size:13px;line-height:1.55;border-radius:5px;background:transparent;color:var(--body)}
+.languages button:hover{background:#e1eefe}
+.languages [aria-pressed=true],.languages [aria-pressed=true]:hover{color:white;background:var(--blue)}
+.bar{gap:16px}
+nav{gap:18px}
+nav a,.print,.brand{white-space:nowrap}
+:lang(en) .rowtitle h3{font-size:19px;line-height:1.22}
+html[lang=en] .summary{line-height:1.62}
+html[lang=en] .subtitle{font-size:clamp(18px,1.72vw,24px)}
+html[lang=en] .actions button{padding:7px 12px}
+html[lang=en] .diagram svg text{font-family:"Helvetica Neue",Arial,sans-serif}
+html[lang=en] .casehead h3{font-size:20px}
+html[lang=en] footer>a{white-space:nowrap}
+html[lang=en] td,html[lang=en] th,html[lang=en] .role,html[lang=en] .pair{overflow-wrap:anywhere}
+@media screen and (max-width:1250px){
+ html{scroll-padding-top:106px}
+ .bar{display:grid;grid-template-columns:1fr auto auto;height:auto;gap:0 12px;padding-top:9px}
+ nav{order:3;grid-column:1/-1;display:grid;grid-template-columns:repeat(8,1fr);gap:0;margin-top:5px}
+ nav a{line-height:38px;text-align:center}
+}
+@media screen and (max-width:800px){
+ nav a{font-size:12px}
+ .bar{column-gap:8px}
+ html[lang=en] .term{min-height:0}
+}
+@media screen and (max-width:700px){
+ html{scroll-padding-top:128px}
+ nav{grid-template-columns:repeat(4,1fr)}
+ nav a{line-height:30px}
+ .print{padding:7px}.print span{display:none}.languages button{padding:4px 8px}
+}
+@media screen and (max-width:435px){
+ .bar{column-gap:6px}.brand{font-size:14px;gap:5px}.brand svg{width:25px}
+ html[lang=en] .actions{display:grid;grid-template-columns:1.12fr 1fr 1fr;width:100%;gap:2px}
+ html[lang=en] .actions button{padding:6px 2px;line-height:1.34;font-size:12px}
+ html[lang=en] nav a{font-size:11.8px}
+ html[lang=en] .brand{white-space:normal;line-height:1.15}
+}
+@media screen and (max-width:370px){
+ .bar{width:95%}.brand{font-size:13px}.brand svg{width:22px}
+ .languages button{padding:4px 6px}
+ html[lang=en] nav a{font-size:11px}
+ html[lang=en] .meta{gap:7px;font-size:12px}
+}
+@media print{
+ html[lang=en] body{font-size:9.6pt;line-height:1.42}
+ html[lang=en] .role p,html[lang=en] .pair p,html[lang=en] .deep table,html[lang=en] .cache p,html[lang=en] .small,html[lang=en] .smallrefs,html[lang=en] .note,html[lang=en] .callout{font-size:12px;line-height:1.4}
+ html[lang=en] .role{padding:12px 17px}
+ html[lang=en] .subtitle{font-size:16px}
+ html[lang=en] .rowtitle h3,html[lang=en] .casehead h3{font-size:16px}
+ html[lang=en] .lead,html[lang=en] .summary{font-size:13px;line-height:1.45}
+ html[lang=en] .lane span{line-height:1.32}
+ html[lang=en] .sources a{line-height:1.4}
+ html[lang=en] .lane{padding:8px 0}
+ html[lang=en] th,html[lang=en] td{padding:7px 9px}
+}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap bar">
+<a class="brand" href="#top"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#1757c9" d="m18 1 15 8v10q0 9-15 16Q3 28 3 19V9Z"/><path fill="#76bcff" d="M18 1v34Q3 28 3 19V9Z"/><path fill="white" d="M16 18a5 5 0 1 1 4 0l1 8h-6Z"/></svg>云架构解读</a>
+<nav aria-label="报告目录"><a href="#position">产品定位</a><a href="#changes">接入变化</a><a href="#flow">工作原理</a><a href="#people">用户委托</a><a href="#identities">身份管理</a><a href="#access">权限边界</a><a href="#choice">服务选型</a><a href="#enterprise">企业案例</a></nav>
+<div class="languages" role="group" aria-label="报告语言"><button type="button" lang="zh-CN" aria-pressed="true">中文</button><button type="button" lang="en" aria-pressed="false">English</button></div>
+<button type="button" aria-label="打印报告" class="print" onclick="window.print()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6Z"/><path d="M17 11.5h1"/></svg><span>打印报告</span></button>
+</div></header>
+<main>
+<div id="position" class="sheet">
+<div class="hero"><div class="wrap cover">
+<div>
+<div class="meta"><span class="tag">Public Preview</span><time datetime="2026-12-14">2026 年 12 月 14 日</time></div>
+<h1>AWS IAM<br>Credential Broker</h1>
+<p class="subtitle">IAM for Agents 如何连接外部系统</p>
+<p class="summary">AWS 上的智能体可以用已有的 IAM 身份，向 Credential Broker 获取访问 Salesforce、Snowflake 等系统的凭证。它负责处理 OAuth 授权、令牌缓存和刷新，外部系统仍然决定智能体能访问哪些数据。</p>
+</div>
+<svg class="art" viewBox="0 0 560 438" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<linearGradient id="topFace" x2=".85" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#aed5ff"/></linearGradient>
+<linearGradient id="side"><stop stop-color="#3d94f4"/><stop offset=".48" stop-color="#85c4ff"/><stop offset=".51" stop-color="#337cdf"/><stop offset="1" stop-color="#093493"/></linearGradient>
+<linearGradient id="glass" x2=".87" y2="1"><stop stop-color="#398fff"/><stop offset="1" stop-color="#0737a4"/></linearGradient>
+<linearGradient id="rim"><stop stop-color="#bb5b00"/><stop offset=".2" stop-color="#ffb132"/><stop offset=".5" stop-color="#da6103"/><stop offset="1" stop-color="#ffb100"/></linearGradient>
+<linearGradient id="gold" x2="1" y2=".7"><stop stop-color="#ffe38b"/><stop offset=".56" stop-color="#ffbd32"/><stop offset="1" stop-color="#ff9612"/></linearGradient>
+<filter id="haze" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+<path id="plate" d="M113 169Q99 161 113 153L265 70Q280 62 295 70L447 153Q461 161 447 169L295 252Q280 260 265 252Z"/>
+<path id="wall" d="M106 161Q106 165 113 169L265 252Q280 260 295 252L447 169Q454 165 454 161V185Q454 190 447 194L295 277Q280 285 265 277L113 194Q106 190 106 185Z"/>
+<g id="deck" stroke="#6db3ff"><use href="#wall" fill="url(#side)"/><use href="#plate" fill="url(#glass)" stroke="#c5e4ff" stroke-width="2"/><path d="m338 240 29-16m8-4 9-5" stroke-width="4" stroke-linecap="round" stroke="#9fddff"/></g>
+<path id="key" fill-rule="evenodd" d="M-20 -22a63 63 0 1 0 0 44H38V9H54V22H77V7H94V22H119L142 0L120 -22ZM-118 0a21 21 0 1 1 42 0 21 21 0 1 1-42 0Z"/>
+<g id="port"><path d="m-26 0 26-14L26 0v13L0 27l-26-14Z" fill="url(#side)" stroke="#498bee"/><path d="m-26 0 26-14L26 0 0 14Z" fill="url(#topFace)" stroke="white"/><path d="m-10 0 10-5.5L10 0 0 5.5Z" fill="#2562d6"/></g>
+<g id="pin"><circle r="7" fill="#f5faff" stroke="#5c96ed" stroke-width="2"/><circle r="3" fill="#438cf5"/></g>
+</defs>
+<g stroke="#81abee" stroke-width="1.6" fill="none" stroke-linejoin="round">
+<path d="m43 114 85 47v74l78 44M26 158l67 37v59l-42 24m154 19-53 29v34l-59 32M524 96l-78 44v86l-63 35m164-103-66 38v63l40 22M299 277l109 60 65-36m-88 24v40l48 27"/>
+<path d="m138 312 142 78 145-80M85 120l109-62 48 27M331 82l76-43 74 42" stroke-dasharray="4 5"/>
+</g>
+<use href="#pin" x="43" y="114"/><use href="#pin" x="26" y="158"/><use href="#pin" x="93" y="392"/><use href="#pin" x="524" y="96"/><use href="#pin" x="547" y="158"/><use href="#pin" x="433" y="392"/><use href="#pin" x="280" y="390"/>
+<use href="#port" x="51" y="269"/><use href="#port" x="516" y="269"/><use href="#port" x="409" y="47"/><use href="#port" x="155" y="332"/>
+<use href="#plate" y="133" fill="#306bd3" opacity=".32" filter="url(#haze)"/>
+<use href="#deck" y="98"/><use href="#deck" y="50"/>
+<use href="#wall" fill="url(#side)"/>
+<use href="#plate" fill="url(#topFace)" stroke="#fff" stroke-width="3"/>
+<use href="#plate" transform="translate(280 161) scale(.89) translate(-280 -161)" fill="none" stroke="#7cb3ff" stroke-width="1.4"/>
+<g transform="translate(282 157) scale(.92 .62) rotate(-38)"><use href="#key" fill="#3c63a9" filter="url(#haze)" opacity=".53"/></g>
+<g transform="translate(282 138)">
+<g transform="scale(.92 .62) rotate(-38)" fill="url(#rim)">
+<use href="#key" x="-16" y="20"/><use href="#key" x="-12" y="15"/><use href="#key" x="-8" y="10"/><use href="#key" x="-4" y="5"/>
+<use href="#key" fill="url(#gold)" stroke="#fff0ab" stroke-width="3"/><path d="M-5-10H116" stroke="#ffe598" stroke-linecap="round" stroke-width="5"/>
+</g></g>
+<g stroke="#ffac21" stroke-width="2.7" stroke-linecap="round"><path d="M148 61h20m-10-10v20M466 303h16m-8-8v16"/></g>
+</svg>
+</div></div>
+<section class="wrap section">
+<h2>Credential Broker 在 IAM for Agents 中的位置</h2>
+<p class="lead">要理解这三项能力，先区分身份和访问方向。谁在使用 IAM 角色？智能体要从 AWS 访问外部服务，还是代表员工进入 AWS？这三个问题可以分别处理。</p>
+<div class="roles">
+<article class="role">
+<div class="rowtitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="15" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5 17a4.1 4.1 0 0 1 8 0m2-7h4m-4 4h3"/></svg><h3>谁在调用？</h3></div>
+<span class="term">Agent and Workload Identity</span>
+<p>运行环境验证工作负载后，IAM 将符合 SPIFFE 标准的身份加入角色会话。多个智能体共用一个角色时，仍可按身份限制访问，并在 CloudTrail 中追溯调用。</p>
+</article>
+<article class="role enhance">
+<div class="rowtitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a6 6 0 0 0-8 7L2 15v6h5v-3h3v-3l1-1A6 6 0 1 0 14 4Z"/><circle cx="15.5" cy="8" r="1.4"/></svg><h3>怎样访问外部服务？</h3></div>
+<span class="term">IAM Credential Broker</span>
+<p>智能体用 IAM 角色请求凭证。Broker 根据配置从外部授权服务器取得 OAuth 访问令牌，或返回集中保管的 API 密钥。智能体拿到凭证后直接调用目标 API。</p>
+</article>
+<article class="role">
+<div class="rowtitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v6q0 6-9 10-9-4-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><h3>谁能代表员工访问 AWS？</h3></div>
+<span class="term">Enterprise-Managed Authorization</span>
+<p>企业通过现有身份提供商（IdP）管理哪些员工和智能体可以经 AWS Sign-In 访问 AWS MCP Server。进入 AWS 后，IAM 策略继续约束具体操作。</p>
+</article>
+</div>
+<p class="note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg><span><strong>可单独使用。</strong>在 Lambda、ECS、EKS 或 EC2 上，已有的 IAM 角色就能用于调用 Broker，无需先启用新的工作负载身份功能。普通应用也可以使用。</span></p>
+</section></div>
+<div id="changes" class="sheet band"><section class="wrap section deep">
+<h2>接入前后，销售助手少做了哪些工作？</h2>
+<p class="lead">销售助手从 S3 读销售目标，从 Salesforce 取商机，再去 Snowflake 查询历史订单。过去，团队可以直接用执行角色访问 S3，但还得为另两套系统维护 OAuth 客户端、令牌和授权回调。接入 Broker 后，哪些工作可以交出去？</p>
+<div class="lanes" role="group" aria-label="三条凭证获取路径对比">
+<div class="lane"><div><b>读取 S3</b><span>接入前后相同</span></div><i>→</i><div class="mid neutral"><b>执行角色的临时凭证</b><span>AWS SDK 为请求签名</span></div><i>→</i><div><b>Amazon S3</b><span>根据 AWS 权限决定能否读对象</span></div></div>
+<div class="lane"><div><b>接入前访问 SaaS</b><span>假设由应用自行集成 OAuth</span></div><i>→</i><div class="mid neutral"><b>各工具分别处理 OAuth</b><span>读取密钥、换取令牌、保存和刷新</span></div><i>→</i><div><b>助手持令牌调用 SaaS</b><span>应用维护各厂商的差异</span></div></div>
+<div class="lane"><div><b>接入后访问 SaaS</b><span>助手用 IAM 会话签名</span></div><i>→</i><div class="mid"><b>Credential Broker</b><span>按指定提供商取回外部令牌</span></div><i>→</i><div><b>助手持令牌调用 SaaS</b><span>业务请求和数据不经过 Broker</span></div></div>
+</div>
+<h3>平台团队配置连接，应用团队选择授权方式</h3>
+<p>平台团队可以在同一个 <strong>Credential Provider Pool</strong> 中创建多个 <strong>Credential Provider</strong>。例如，给 Salesforce 配一个用户授权连接，给每日订单汇总配一个只读应用连接。二者共享池级加密设置，分别拥有可供 IAM 授权的 ARN。某个角色能使用其中一个连接，并不意味着它能使用池内其他连接。</p>
+<p>每个 Provider 对应一个 OAuth 授权服务器的配置或一把 API 密钥。可用厂商模板处理 Okta、Microsoft Entra ID 等供应商的配置差异，也可以配置自定义 OAuth 提供商。应用仍需确定访问对象、所需权限范围和发起授权的用户。</p>
+<h3>开发者实际会用到的五个 API</h3>
+<table aria-label="Credential Broker 的常用 API"><thead><tr><th>API</th><th>何时使用</th><th>调用目的</th></tr></thead><tbody>
+<tr><th><code>GetCredentialProvider</code></th><td>准备用户授权</td><td>读取提供商配置，确定后续授权所需的信息。</td></tr>
+<tr><th><code>StartOAuthSession</code></th><td>用户需要登录或同意</td><td>启动授权会话，由应用引导用户到外部系统完成授权。</td></tr>
+<tr><th><code>CompleteOAuthSession<wbr>Binding</code></th><td>完成用户会话绑定</td><td>将授权流程与发起请求的用户会话绑定，防止串用其他人的授权。</td></tr>
+<tr><th><code>GetOAuthToken</code></th><td>工具要调用 OAuth API</td><td>按 Provider ARN 和授权类型取令牌。若流程要求用户同意，需先完成对应会话。</td></tr>
+<tr><th><code>GetApiKey</code></th><td>工具只支持静态密钥</td><td>从 API Key 类型的 Provider 取得实际密钥，应用负责安全使用。</td></tr>
+</tbody></table>
+<p class="smallrefs">这五个 API 按场景选用。机器间调用通常只需在运行时请求令牌。<a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker-permissions.html">查看每种流程要求的权限</a></p>
+</section></div>
+<div id="flow" class="sheet">
+<section class="wrap section">
+<h2>一次请求，谁在签发令牌？</h2>
+<p class="lead">假设销售助手在 Lambda 上定时运行，要查询一个由 Okta 保护的销售 API。以下展示首次获取令牌的过程。缓存有效时，Broker 可以直接返回已有令牌。</p>
+<figure class="diagram">
+<svg viewBox="0 0 1000 352" role="img" aria-label="销售助手向 Credential Broker 请求令牌，Broker 向 Okta 申请并取回令牌，助手使用令牌直接访问销售 API。">
+<defs>
+<marker id="b" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#1757c9"/></marker>
+<marker id="o" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#b35900"/></marker>
+</defs>
+<rect width="485" height="350" rx="12" fill="#eff5ff"/><rect x="495" width="505" height="350" rx="12" fill="#f5f7fa"/>
+<g font-size="15" font-weight="500" fill="#516686"><text x="21" y="27">AWS 账户</text><text x="516" y="27">外部身份与业务系统</text></g>
+<g stroke="#a4b8d0" stroke-width="1.6" stroke-dasharray="4 5"><path d="M109 85v245M374 85v245M651 85v245M889 85v245"/></g>
+<g fill="white" stroke="#b2c5e0"><rect x="24" y="44" width="170" height="50" rx="8"/><rect x="271" y="44" width="206" height="50" rx="8" fill="#1757c9" stroke="#1757c9"/><rect x="572" y="44" width="158" height="50" rx="8"/><rect x="808" y="44" width="162" height="50" rx="8"/></g>
+<g text-anchor="middle" font-size="18" font-weight="600" fill="#0d2443"><text x="109" y="76">销售助手</text><text x="374" y="76" fill="white">Credential Broker</text><text x="651" y="76">Okta</text><text x="889" y="76">销售 API</text></g>
+<g stroke="#1757c9" stroke-width="2.3" marker-end="url(#b)"><path d="M109 145H372"/><path d="M374 186H649"/><path d="M651 227H376" stroke-dasharray="6 4"/><path d="M374 268H111" stroke-dasharray="6 4"/></g>
+<path d="M109 318H887" stroke="#b35900" stroke-width="2.5" marker-end="url(#o)"/>
+<g text-anchor="middle" fill="#174a9b" font-size="17" font-weight="500"><text x="240" y="134">1　用 IAM 身份请求令牌</text><text x="512" y="175">2　提交应用凭证</text><text x="512" y="216">3　签发访问令牌</text><text x="240" y="257">4　返回短期令牌</text><rect x="350" y="286" width="310" height="28" rx="6" fill="#fff1db"/><text x="505" y="306" fill="#8b4500">5　携带令牌直接发起业务请求</text></g>
+</svg>
+<ol class="compactFlow steps">
+<li><strong>销售助手 → Broker</strong><br>用 IAM 角色的临时凭证签名，请求指定提供商的访问令牌。</li>
+<li><strong>Broker → Okta</strong><br>使用已配置的应用凭证请求令牌。</li>
+<li><strong>Okta → Broker</strong><br>授权服务器签发访问令牌。</li>
+<li><strong>Broker → 销售助手</strong><br>返回短期令牌，应用密钥由 Broker 保管。</li>
+<li><strong>销售助手 → 销售 API</strong><br>助手携带令牌直接调用销售 API。</li>
+</ol>
+<figcaption><strong>两处关键的权限检查。</strong>IAM 先判断助手能否通过指定 Provider 取令牌。销售 API 收到请求后，再根据令牌和自身权限规则决定可返回的数据。</figcaption>
+</figure>
+<div class="casehead"><h3>同一个销售助手，用谁的权限？</h3>
+<div class="actions" role="group" aria-label="选择授权场景" hidden>
+<button aria-pressed="true" aria-controls="m2m">定时任务</button><button aria-pressed="false" aria-controls="consent">用户授权</button><button aria-pressed="false" aria-controls="obo">代表用户</button>
+</div></div>
+<div aria-live="polite">
+<article class="example" id="m2m"><h4>每天生成团队报表 · Client Credentials</h4>
+<p>上午九点，定时任务触发助手。Broker 以预先注册的应用身份向 Okta 申请访问令牌，无需员工登录。外部 API 根据这个应用的权限返回销售数据。</p>
+<p><strong>权限归属</strong>　应用本身。只给它读取团队报表的权限，避免使用拥有全公司数据权限的服务账户。</p></article>
+<article class="example" id="consent"><h4>首次连接个人 Salesforce 账户 · Authorization Code</h4>
+<p>Alice 请助手整理待跟进的客户。应用发起授权会话，引导 Alice 在 Salesforce 完成授权。Broker 处理授权码交换、令牌保管和刷新，授权失效或被撤销后可能需要重新授权。</p>
+<p><strong>权限归属</strong>　完成授权的用户。访问范围受用户权限和已同意的 OAuth 范围共同约束。</p></article>
+<article class="example" id="obo"><h4>员工用企业身份查询数据 · On-Behalf-Of</h4>
+<p>Alice 和 Bob 登录同一个助手。应用分别建立具有已验证用户身份的 IAM 会话，Broker 再向支持委托的授权服务器换取保留用户身份的令牌。外部系统可分别执行两人的数据访问规则。</p>
+<p><strong>权限归属</strong>　被代表的用户。应用需要按用户隔离会话和令牌。仅靠共享执行角色或提示词里的用户名，无法证明用户身份。</p></article>
+</div>
+<div class="cache"><h3>令牌到期后，助手需要重新登录吗？</h3>
+<p>工具在需要访问时向 Broker 请求令牌。有效缓存可以直接复用。按 <a href="https://docs.aws.amazon.com/sdkfornet/v4/apidocs/items/CredentialBroker/MICredentialBrokerGetOAuthTokenGetOAuthTokenRequest.html">GetOAuthToken API 说明</a>，访问令牌最多缓存一小时，若令牌更早到期，缓存也随之失效。缓存到期不会改变令牌本身的有效期。</p>
+<p class="small">机器间调用可用应用凭证重新申请。用户委托流程若仍有有效的刷新凭证，Broker 可代为刷新。用户撤销授权、刷新失败或外部服务要求再次同意时，应用仍需引导用户恢复授权。</p></div>
+</section></div>
+<div id="people" class="sheet band"><section class="wrap section deep">
+<h2>共用一个角色，为什么能查到不同的数据？</h2>
+<p class="lead">Alice 属于财务部，Bob 属于销售部。两人对企业助手提出同一个问题“上季度华东区收入是多少？”假设数据平台只允许 Alice 查看成本与利润明细，Bob 只能看销售汇总。权限差异在哪里生效？</p>
+<div class="lanes" role="group" aria-label="相同助手用不同用户会话换取各自的令牌">
+<div class="lane"><div><b>Alice · 财务部</b><span>企业登录验证 Alice</span></div><i>→</i><div class="mid"><b>Data Agent · Alice 的会话</b><span>Broker 为 Alice 换取下游令牌</span></div><i>→</i><div><b>允许查看财务明细</b><span>由数据平台校验 Alice 的权限</span></div></div>
+<div class="lane"><div><b>Bob · 销售部</b><span>企业登录验证 Bob</span></div><i>→</i><div class="mid"><b>Data Agent · Bob 的会话</b><span>Broker 为 Bob 换取下游令牌</span></div><i>→</i><div><b>仅允许销售汇总</b><span>由数据平台校验 Bob 的权限</span></div></div>
+<div class="lane"><div><b>反例 · 两人共用应用凭证</b><span>无终端用户身份</span></div><i>→</i><div class="mid end"><b>以服务账户身份取令牌</b><span>下游只看到同一个应用主体</span></div><i>→</i><div><b>两人可能得到相同结果</b><span>高权限服务账户可能暴露明细</span></div></div>
+</div>
+<h3>用户身份怎么进入 IAM 会话？</h3>
+<p>Broker 根据签署请求的 AWS 凭证识别用户。应用必须为每位用户创建携带可信身份信息的会话。企业登录时使用的 IdP 和对外签发令牌的服务器可以不同，但下游必须支持对应的委托和身份映射。</p>
+<div class="pair">
+<article><h3>路径一　IAM 联合身份</h3><p>员工经企业 OIDC 或 SAML 登录应用。应用用用户的 ID Token 或 SAML 断言调用 <code>AssumeRoleWithWebIdentity</code> 或 <code>AssumeRoleWithSAML</code>，取得携带签发者和用户标识的角色会话，再用这个会话调用 Broker。</p></article>
+<article><h3>路径二　IAM Identity Center</h3><p>应用通过 <code>CreateTokenWithIAM</code> 获取用户令牌，再把其中的身份上下文传给 <code>AssumeRole</code>，建立增强身份会话。从 Identity Center 进行令牌交换时，Provider Pool 还需关联对应的 Identity Center 实例，并配置所需授权。</p></article>
+</div>
+<h3>用户同意和代表用户执行有什么区别？</h3>
+<p>授权码流程解决用户如何同意应用访问某个账户。代表用户执行（OBO）解决助手如何把已验证用户的身份带到下游 API。两者可以衔接。例如，先完成用户授权，再将所得令牌交换为特定下游服务接受的令牌。能否这样做取决于外部授权服务器和 Provider 支持的流程。</p>
+<p class="callout"><strong>验证隔离的办法</strong>　先让 Alice 查询明细，再让 Bob 在同一个运行实例上重复查询。预期 Bob 仍受销售权限限制。若 Bob 获得 Alice 的结果，要一起排查 IAM 会话、应用令牌缓存和业务结果缓存。任何一处跨用户复用都可能造成数据泄露。</p>
+<p class="smallrefs"><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker-obo.html">AWS 指南 · 用户会话与令牌交换</a></p>
+</section></div>
+<div id="identities" class="sheet"><section class="wrap section deep">
+<h2>分清执行任务的智能体和发起任务的人</h2>
+<p class="lead">假设 Finance Agent、Sales Agent 和 Support Agent 共用一个 IAM 角色。角色名能说明本次请求使用哪组权限，但数据所有者还想知道两件事。是哪个智能体发起的调用？它在代表哪位员工？这两条信息分别影响资源授权和用户数据隔离。</p>
+<h3>用运行时身份识别具体的工作负载</h3>
+<p>Agent and Workload Identity 允许组织定义统一的身份命名空间。管理员通过模板指定哪些工作负载可以获得哪类标识，运行环境证明工作负载的部署信息，AWS 再签发可验证的身份。标识可以细到某个应用、实例或会话，取决于模板采用哪些属性。</p>
+<table aria-label="共用角色时的身份授权示例"><thead><tr><th>共用角色的助手</th><th>示例 SPIFFE 标识</th><th>对财务 S3 存储桶的预期访问</th></tr></thead><tbody>
+<tr><th>Finance Agent</th><td><code>spiffe://corp.example/agents/finance</code></td><td>允许读取授权范围内的财务报表。</td></tr>
+<tr><th>Sales Agent</th><td><code>spiffe://corp.example/agents/sales</code></td><td>只能访问销售数据，不允许读取该财务桶。</td></tr>
+<tr><th>Support Agent</th><td><code>spiffe://corp.example/agents/support</code></td><td>职责限定在客户支持系统，不允许读取该财务桶。</td></tr>
+</tbody></table>
+<p class="smallrefs">示例假定已经配置相应的允许和拒绝规则。SPIFFE 标识本身不会授予权限。</p>
+<div class="pair">
+<article><h3>在 AWS 内限制访问</h3><p>身份附加到角色会话。策略可同时匹配 <code>aws:OriginIdentity/Issuer</code> 与 <code>aws:OriginIdentity/Subject</code>，确保标识来自预期签发方。检查其他授权路径，避免角色已有的广泛权限绕过限制。CloudTrail 中的会话记录可用于追查调用者。</p></article>
+<article><h3>在 AWS 外证明身份</h3><p>支持 SPIFFE 的服务可以验证短期 JWT 身份令牌（JWT-SVID）或 X.509 身份证书（X.509-SVID）。例如内部服务网格可以通过证书进行双向 TLS 认证。若 SaaS 要求由自己的授权服务器签发访问令牌，就需要考虑外部 OAuth 流程。</p></article>
+</div>
+<p class="smallrefs">智能体与工作负载身份预览支持 EKS、Bedrock AgentCore Runtime 和 Gateway。<a href="https://aws.amazon.com/blogs/security/aws-iam-now-gives-each-ai-agent-and-workload-its-own-identity-preview/">查看运行时身份示例</a>。这个支持范围与 Broker 可用的计算环境不同。</p>
+<div class="layer"><h3>换个方向看 EMA，员工如何让外部助手访问 AWS？</h3>
+<p>员工使用企业账户登录助手。企业 IdP 检查员工和应用是否有权访问目标 AWS MCP Server，签发短期授权断言（ID-JAG）。助手将断言交给 AWS Sign-In。AWS STS 验证签发者、受众与角色信任关系，AWS Sign-In 检查 <code>signin:CreateOAuth2Token</code> 权限后签发访问令牌。</p>
+<p>助手随后携带令牌访问 AWS MCP Server。即使员工获准接入，读取 S3、修改基础设施等动作仍受 AWS 角色和组织策略约束。<a href="https://docs.aws.amazon.com/signin/latest/userguide/enterprise-managed-authorization.html">查看 EMA 授权流程</a></p></div>
+</section></div>
+<div id="access" class="sheet band">
+<section class="wrap section">
+<h2>如何限制智能体获取凭证的权限</h2>
+<p class="lead">以定时报表为例，最小授权需要同时配置 AWS 侧的凭证访问权限和外部 API 侧的数据权限。两边由不同的策略控制。</p>
+<div class="split">
+<div><h3>从外部应用到 IAM 角色</h3>
+<ol class="steps">
+<li><strong>在外部 IdP 注册应用。</strong>为报表任务启用 Client Credentials，并将应用权限限制在所需的只读范围。</li>
+<li><strong>创建 Credential Provider Pool。</strong>池统一管理提供商和缓存令牌的加密设置。按需关联 IAM Identity Center。</li>
+<li><strong>在池内配置 Credential Provider。</strong>使用厂商模板或自定义 OAuth 配置，指定授权服务器和应用凭证。Client Secret 由 Secrets Manager 保存。</li>
+<li><strong>给执行角色授权。</strong>将取令牌权限限定到具体 Provider 的 ARN，应用再用 SigV4 签名调用 Broker。</li>
+</ol></div>
+<div><h3>策略片段 · 只允许向指定提供商取令牌</h3>
+<pre aria-label="IAM 权限语句示例">{
+  "Effect": "Allow",
+  "Action": <b>"credentialbroker:GetOAuthToken"</b>,
+  "Resource": "arn:aws:credentialbroker:us-east-1:123456789012:credentialproviderpool/pool-abc123/credentialprovider/provider-def456"
+}</pre>
+<p class="small">这是 IAM 策略中的一条 <code>Statement</code>，ARN 为示例值。若 Broker 需要代读客户持有的密钥，需另配 Secrets Manager 权限，可用 <code>aws:CalledVia</code> 将读取路径限定为 <code>credentialbroker.amazonaws.com</code>。<a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker-setup.html">查看完整配置</a></p></div></div>
+<h3>不同授权方式下，应用能拿到什么？</h3>
+<table aria-label="凭证与权限边界"><thead><tr><th scope="col">方式</th><th scope="col">返回给应用的凭证</th><th scope="col">需要额外注意的权限边界</th></tr></thead>
+<tbody>
+<tr><th scope="row">Client Credentials</th><td>代表应用的访问令牌</td><td>应用不接触 OAuth 客户端密钥。令牌的权限取决于外部服务为该应用授予的范围。</td></tr>
+<tr><th scope="row">Authorization Code</th><td>代表授权用户的访问令牌</td><td>还需允许发起 OAuth 会话、完成会话绑定及读取提供商配置。确保发起授权和完成授权的是同一用户。</td></tr>
+<tr><th scope="row">Token Exchange / OBO</th><td>保留用户身份的下游访问令牌</td><td>外部 IdP 需要支持相应的委托流程。使用带用户身份的会话，避免跨用户复用令牌。</td></tr>
+<tr><th scope="row">静态 API Key</th><td>原始 API 密钥</td><td>使用 <code>credentialbroker:GetApiKey</code>。集中保管不会缩短密钥有效期，应用仍需防止密钥泄露。</td></tr>
+</tbody></table>
+<p class="callout"><strong>安全边界</strong>　拿到令牌后，助手可以在授权范围内直接调用业务 API。建议让工具代码持有凭证，避免将其写入提示词或日志。导出数据、修改记录等高风险动作仍需在工具或业务系统中单独控制。</p>
+</section></div>
+<div id="choice" class="sheet">
+<section class="wrap section deep">
+<h2>什么时候该选 Credential Broker？</h2>
+<p class="lead">先看目标系统接受谁签发的凭证，再看智能体运行在哪里。例如，同一个助手可以用 IAM 角色读取 S3，再通过 Broker 获取 Salesforce 访问令牌。</p>
+<table aria-label="AWS 身份服务选型"><thead><tr><th scope="col">需求</th><th scope="col">优先考虑</th><th scope="col">选择依据</th></tr></thead>
+<tbody>
+<tr><th scope="row">访问 S3 等 AWS 资源</th><td>IAM Role / AWS STS</td><td>通过角色会话取得临时 AWS 凭证，访问由 IAM 策略控制的服务。</td></tr>
+<tr><th scope="row">对方接受 AWS 签发的 JWT</th><td>IAM Outbound Identity Federation</td><td>外部服务可以验证 AWS 身份时，优先考虑直接联合身份，避免保存长期客户端密钥。</td></tr>
+<tr class="chosen"><th scope="row">外部系统要求自己的 OAuth 令牌或 API 密钥</th><td><strong>IAM Credential Broker</strong></td><td>适合 Lambda、ECS、EKS、EC2 上的应用。对接既有 IdP 或 SaaS，集中管理凭证获取与 OAuth 生命周期。</td></tr>
+<tr><th scope="row">在 Bedrock AgentCore 上开发智能体</th><td>AgentCore Identity</td><td>AWS 建议继续使用 AgentCore Identity 的凭证提供商和令牌保管功能。</td></tr>
+<tr><th scope="row">只需保存和轮换密钥</th><td>AWS Secrets Manager</td><td>适用于直接保管数据库密码等秘密。若需要用户同意、OAuth 令牌交换及刷新，可由 Broker 处理。</td></tr>
+<tr><th scope="row">企业授权员工的智能体访问 AWS MCP Server</th><td>AWS Sign-In / EMA</td><td>企业 IdP 决定谁可接入，IAM 约束其 AWS 操作。这条访问路径的目标是 AWS。</td></tr>
+</tbody></table>
+<div class="layer"><h3>STS、Secrets Manager 和 Broker 分别交付什么？</h3>
+<p><strong>AWS STS 签发临时身份凭证。</strong>例如 Lambda 通过执行角色获得临时 AWS 访问密钥和会话令牌，SDK 用它们签署 AWS 请求。调用 Broker 本身也可以使用这些凭证，但不能直接把这组密钥当作 Salesforce 的 OAuth 令牌。</p>
+<p><strong>Secrets Manager 保管秘密。</strong>它可以保存客户端密钥、API 密钥或数据库密码，并支持密钥轮换。若应用自己读出 OAuth 客户端密钥，开发团队仍需处理用户授权、换取令牌和管理刷新状态。轮换客户端密钥和刷新用户访问令牌是两件不同的事。</p>
+<p><strong>Credential Broker 取得外部系统认可的凭证。</strong>它可以使用 Secrets Manager 保存的客户端密钥代表应用与授权服务器交互。对于 OAuth，代码通常只拿到访问令牌。对静态 API 密钥，代码仍然会拿到密钥本身。</p></div>
+<p class="callout"><strong>可以把它理解为“第三方系统的 STS”吗？</strong>从开发体验看，两者都允许应用按需取凭证。但在信任关系上，STS 自己签发 AWS 凭证，Broker 帮应用向其他签发者申请凭证。排查权限问题时，必须分清签发者和取用者。</p>
+<p class="smallrefs"><a href="#compare">继续比较出站身份联合与 AgentCore Identity</a></p>
+</section></div><div id="compare" class="sheet band"><section class="wrap section deep">
+<h2>两个容易混淆的选型问题</h2>
+<h3>外部系统能验证 AWS 身份，还需要 Broker 吗？</h3>
+<p>假设公司维护一个内部 API，可以自行配置可信签发者。此时，AWS 建议优先考虑 IAM 出站身份联合。若连接的是一家只接受自有令牌的 SaaS，就要遵循该厂商的授权流程。选择取决于目标服务愿意信任谁。</p>
+<div class="lanes" role="group" aria-label="出站身份联合与代理获取外部令牌的区别">
+<div class="lane"><div><b>出站身份联合</b><span>工作负载调用 GetWebIdentityToken</span></div><i>→</i><div class="mid"><b>AWS STS 签发 JWT</b><span>限定外部服务受众</span></div><i>→</i><div><b>外部服务验证 AWS 身份</b><span>事先配置对 AWS 签发者的信任</span></div></div>
+<div class="lane"><div><b>Credential Broker</b><span>工作负载调用 GetOAuthToken</span></div><i>→</i><div class="mid"><b>外部授权服务器签发令牌</b><span>Broker 取得、缓存并返回令牌</span></div><i>→</i><div><b>SaaS 验证认可的令牌</b><span>沿用现有 OAuth 授权体系</span></div></div>
+</div>
+<p>出站联合可以省去长期客户端密钥，代价是对方须建立并维护对 AWS 签发者的信任。使用 Broker 时，通常要在外部服务注册 OAuth 客户端并配置授权范围，但不必要求每家 SaaS 都增加一个 AWS 信任源。<a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_getting_started.html">查看出站联合的前置条件</a></p>
+<h3>已经用了 AgentCore Identity，还要迁移吗？</h3>
+<p>两者都能托管外部凭证、处理 OAuth 用户授权和刷新，并支持 API 密钥。对既有 AgentCore 应用，AWS 当前的建议是继续使用 AgentCore Identity。先确认真正调用第三方 API 的组件运行在哪里，再决定由谁管理凭证。</p>
+<table aria-label="AgentCore Identity 与 Credential Broker"><thead><tr><th>维度</th><th>AgentCore Identity</th><th>IAM Credential Broker</th></tr></thead><tbody>
+<tr><th>开发上下文</th><td>AgentCore 智能体及其工具的身份和访问管理。</td><td>一般 AWS 工作负载的对外凭证管理，也适用于不使用大模型的后台任务。</td></tr>
+<tr><th>既有集成</th><td>通过 AgentCore 的凭证提供商和令牌库连接外部系统。</td><td>用 IAM 签名调用 Broker，按池和提供商 ARN 配置权限。</td></tr>
+<tr><th>示例选择</th><td>在 AgentCore Runtime 内直接访问 Salesforce，沿用现有 AgentCore 授权链路。</td><td>独立的 ECS 同步任务或 Lambda 工具自行调用 SaaS，评估使用 Broker。</td></tr>
+</tbody></table>
+<p class="callout"><strong>混合架构建议</strong>　若 AgentCore 把查询交给 Lambda 工具，先确定由哪一侧取得并使用凭证。如果由 Lambda 代表员工发起请求，还要设计可信的用户会话传递。仅转发用户名，无法把 AgentCore 的用户授权自动带进 Lambda。</p>
+<p class="smallrefs"><a href="https://aws.amazon.com/bedrock/agentcore/faqs/">AgentCore Identity 的令牌库</a>　<a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker.html">AWS 对 AgentCore 用户的建议</a></p>
+</section></div>
+<div id="enterprise" class="sheet"><section class="wrap section deep">
+<h2>企业案例｜一次跨系统的销售分析</h2>
+<p class="lead">Alice 让部署在 EKS 的销售助手分析本季度哪些商机可能延期。助手同时需要 S3 上的销售计划、内部订单 API 和 Salesforce 的商机记录。下面是一种参考设计，假设内部 API 信任 AWS 签发的 JWT，Salesforce 已配置用户授权。</p>
+<div class="lanes" role="group" aria-label="企业销售助手访问三种系统的参考架构">
+<div class="lane"><div><b>Alice 发起任务</b><span>企业 IdP 验证员工身份</span></div><i>→</i><div class="mid"><b>Sales Agent · EKS</b><span>运行时身份、IAM 角色、用户上下文</span></div><i>→</i><div><b>按任务选择工具</b><span>每个工具单独限定权限</span></div></div>
+<div class="lane"><div><b>读取团队目标</b><span>团队共享计划</span></div><i>→</i><div class="mid neutral"><b>IAM 角色临时凭证</b><span>结合工作负载标识限制读取前缀</span></div><i>→</i><div><b>S3</b><span>仅允许销售计划目录</span></div></div>
+<div class="lane"><div><b>核对订单进度</b><span>应用级只读查询</span></div><i>→</i><div class="mid neutral"><b>出站身份联合</b><span>取得面向订单服务的 AWS JWT</span></div><i>→</i><div><b>内部订单 API</b><span>验证签发者、受众与调用主体</span></div></div>
+<div class="lane"><div><b>查询个人负责的商机</b><span>使用 Alice 的用户会话</span></div><i>→</i><div class="mid"><b>Credential Broker</b><span>取得经 Alice 授权的访问令牌</span></div><i>→</i><div><b>Salesforce</b><span>按用户权限返回商机记录</span></div></div>
+</div>
+<p><strong>汇总结果时还要再检查一次。</strong>如果应用级工具能读取整个团队的数据，而 Alice 只允许看其中一部分，助手必须在把数据交给模型前执行用户级过滤。Salesforce 的用户授权不会自动缩小 S3 或订单 API 的权限。</p>
+<h3>上线之前，用四个问题验收</h3>
+<ol class="steps">
+<li><strong>谁在执行？</strong>在共享角色下分别运行销售和财务助手。检查 CloudTrail 记录能否追溯到预期工作负载，并验证销售助手无法读取财务目录。</li>
+<li><strong>谁有权拿到凭证？</strong>让销售助手请求一个无关 Provider 的令牌，并尝试直接读取受限制的客户端密钥。两次请求都应被拒绝。</li>
+<li><strong>员工授权失效后怎么办？</strong>验证外部系统拒绝令牌或要求重新授权时，工具停止该次访问，提示用户恢复授权，避免自动改用权限更大的应用账户。</li>
+<li><strong>谁接收最终结果？</strong>确认缓存按用户和权限范围隔离，日志不含令牌，含个人商机的结果不会被写入团队共享报表。</li>
+</ol>
+<p class="callout"><strong>架构判断</strong>　Credential Broker 让多个工作负载复用同一套外部凭证管理机制。IAM 管理谁可以取得哪份凭证，外部系统管理凭证能访问什么，应用负责把用户、工具和最终数据接收者对应起来。</p>
+</section></div>
+<div class="sheet band" id="sources"><section class="wrap section deep">
+<h2>预览范围与延伸阅读</h2>
+<div class="sources">
+<h3>AWS 官方资料</h3>
+<p class="small">2026 年 11 月，AWS 宣布 Credential Broker 公开预览。12 月，AWS 发布智能体与工作负载身份预览，并将上述能力纳入 IAM for Agents。按发布公告，Broker 在所有 AWS 商业区域提供，预览期间服务本身不额外收费。功能、区域和费用可能随预览进展调整。</p>
+<ul>
+<li><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview/">Credential Broker 发布公告</a></li>
+<li><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/">智能体与工作负载身份发布公告</a></li>
+<li><a href="https://aws.amazon.com/iam/agents/">IAM for Agents 产品概览</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker.html">Credential Broker 使用指南与选型建议</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker-concepts.html">凭证提供商、池与身份上下文</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker-obo.html">代表用户执行令牌交换</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker-permissions.html">Credential Broker 的 IAM 权限</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/agent-workload-identity.html">智能体与工作负载身份</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/workload-identity-control-access.html">使用工作负载身份限制访问</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/enterprise-managed-authorization.html">企业管理的智能体授权（EMA）</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker-setup.html">从 Lambda 到 Okta 的完整配置</a></li>
+<li><a href="https://docs.aws.amazon.com/sdkfornet/v4/apidocs/items/CredentialBroker/MICredentialBrokerGetOAuthTokenGetOAuthTokenRequest.html">GetOAuthToken 缓存与授权类型</a></li>
+<li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_getting_started.html">出站身份联合与 GetWebIdentityToken</a></li>
+<li><a href="https://aws.amazon.com/bedrock/agentcore/faqs/">AgentCore Identity 凭证保管与刷新</a></li>
+<li><a href="https://aws.amazon.com/blogs/security/aws-iam-now-gives-each-ai-agent-and-workload-its-own-identity-preview/">AWS 安全博客 · 工作负载身份架构</a></li>
+<li><a href="https://docs.aws.amazon.com/signin/latest/userguide/enterprise-managed-authorization.html">AWS Sign-In 与 MCP 授权流程</a></li>
+</ul>
+</div>
+<h3>阅读时容易混淆的四个概念</h3>
+<table aria-label="术语速查"><thead><tr><th>概念</th><th>回答的问题</th><th>在报告示例中的含义</th></tr></thead><tbody>
+<tr><th>主体 Subject</th><td>令牌或身份描述谁？</td><td>自主任务可以是应用，用户委托任务可保留 Alice 的身份。只看角色名无法得知全部信息。</td></tr>
+<tr><th>签发者 Issuer</th><td>谁证明这个身份？</td><td>同名主体可能来自不同组织，校验身份时应同时确认可信签发者。</td></tr>
+<tr><th>受众 Audience</th><td>令牌是给谁使用的？</td><td>给订单 API 的令牌不应被另一个不相关的 API 接受。</td></tr>
+<tr><th>授权范围 Scope</th><td>请求获准做哪些事？</td><td>只读范围可限制写入能力。用户究竟能读哪些记录，还要看外部系统的数据权限。</td></tr>
+</tbody></table>
+<footer><span>依据 AWS 公开资料整理，示例用于说明架构与权限边界。</span><a href="#top">返回顶部 ↑</a></footer>
+</section></div>
+</main>
+<script>
+const languageButtons = document.querySelectorAll('.languages button');
+const translations = {
+ "AWS IAM Credential Broker（预览版）与 IAM for Agents · 深度架构报告": "AWS IAM Credential Broker (Preview) and IAM for Agents | Architecture deep dive",
+ "云架构解读": "Cloud Architecture",
+ "报告目录": "Report contents",
+ "产品定位": "Overview",
+ "接入变化": "Integration",
+ "工作原理": "Token flow",
+ "用户委托": "Delegation",
+ "身份管理": "Identity",
+ "权限边界": "Permissions",
+ "服务选型": "Selection",
+ "企业案例": "Case study",
+ "打印报告": "Print",
+ "2026 年 12 月 14 日": "December 14, 2026",
+ "IAM for Agents 如何连接外部系统": "How IAM for Agents connects to external services",
+ "AWS 上的智能体可以用已有的 IAM 身份，向 Credential Broker 获取访问 Salesforce、Snowflake 等系统的凭证。它负责处理 OAuth 授权、令牌缓存和刷新，外部系统仍然决定智能体能访问哪些数据。": "Agents on AWS can use their existing IAM identity to get credentials for Salesforce, Snowflake, and other services. Credential Broker handles OAuth authorization, token caching, and refresh. Each external service still controls which data the agent can access.",
+ "Credential Broker 在 IAM for Agents 中的位置": "Where Credential Broker fits in IAM for Agents",
+ "要理解这三项能力，先区分身份和访问方向。谁在使用 IAM 角色？智能体要从 AWS 访问外部服务，还是代表员工进入 AWS？这三个问题可以分别处理。": "Start with the caller and the direction of access. Which workload is using the IAM role? Is the agent calling a service outside AWS, or is it accessing AWS on an employee’s behalf?",
+ "谁在调用？": "Who is calling?",
+ "运行环境验证工作负载后，IAM 将符合 SPIFFE 标准的身份加入角色会话。多个智能体共用一个角色时，仍可按身份限制访问，并在 CloudTrail 中追溯调用。": "Once the runtime attests to the workload, IAM adds a SPIFFE-compliant identity to its role session. Even when agents share a role, policies can distinguish them and CloudTrail can trace their calls.",
+ "怎样访问外部服务？": "How does an agent reach a SaaS API?",
+ "智能体用 IAM 角色请求凭证。Broker 根据配置从外部授权服务器取得 OAuth 访问令牌，或返回集中保管的 API 密钥。智能体拿到凭证后直接调用目标 API。": "The agent uses its IAM role to request credentials. The broker obtains an OAuth access token from an external authorization server or returns a centrally stored API key. The agent then calls the target API directly.",
+ "谁能代表员工访问 AWS？": "Who can act for employees in AWS?",
+ "企业通过现有身份提供商（IdP）管理哪些员工和智能体可以经 AWS Sign-In 访问 AWS MCP Server。进入 AWS 后，IAM 策略继续约束具体操作。": "The enterprise identity provider (IdP) controls which employees and agents may access AWS MCP Server through AWS Sign-In. IAM policies govern which actions they can take in AWS.",
+ "可单独使用。": "You can use the broker independently.",
+ "在 Lambda、ECS、EKS 或 EC2 上，已有的 IAM 角色就能用于调用 Broker，无需先启用新的工作负载身份功能。普通应用也可以使用。": "An existing IAM role on Lambda, ECS, EKS, or EC2 is enough to authenticate requests to the broker. You can use it without enabling the new workload identity feature. Conventional applications can use it too.",
+ "接入前后，销售助手少做了哪些工作？": "What changes for a sales assistant?",
+ "销售助手从 S3 读销售目标，从 Salesforce 取商机，再去 Snowflake 查询历史订单。过去，团队可以直接用执行角色访问 S3，但还得为另两套系统维护 OAuth 客户端、令牌和授权回调。接入 Broker 后，哪些工作可以交出去？": "A sales assistant reads targets from S3, looks up opportunities in Salesforce, and checks past orders in Snowflake. Its execution role already handles S3 access. The team also maintains OAuth clients, tokens, and callbacks for the other two services. Which tasks can the broker take over?",
+ "三条凭证获取路径对比": "Three paths for obtaining credentials",
+ "读取 S3": "Read S3 objects",
+ "接入前后相同": "Unchanged after integration",
+ "执行角色的临时凭证": "Temporary role credentials",
+ "AWS SDK 为请求签名": "The AWS SDK signs requests",
+ "根据 AWS 权限决定能否读对象": "AWS policies govern object access",
+ "接入前访问 SaaS": "SaaS before integration",
+ "假设由应用自行集成 OAuth": "The application implements OAuth",
+ "各工具分别处理 OAuth": "Each tool handles OAuth",
+ "读取密钥、换取令牌、保存和刷新": "Read secrets, exchange and refresh tokens",
+ "助手持令牌调用 SaaS": "The assistant calls the SaaS API",
+ "应用维护各厂商的差异": "The app handles vendor differences",
+ "接入后访问 SaaS": "SaaS after integration",
+ "助手用 IAM 会话签名": "The assistant signs with IAM credentials",
+ "按指定提供商取回外部令牌": "Gets a token from the chosen provider",
+ "业务请求和数据不经过 Broker": "Business data bypasses the broker",
+ "平台团队配置连接，应用团队选择授权方式": "Platform teams configure connections. App teams choose grants.",
+ "平台团队可以在同一个": "A single",
+ "中创建多个": "can contain more than one",
+ "。例如，给 Salesforce 配一个用户授权连接，给每日订单汇总配一个只读应用连接。二者共享池级加密设置，分别拥有可供 IAM 授权的 ARN。某个角色能使用其中一个连接，并不意味着它能使用池内其他连接。": ". For example, the platform team can configure user consent for Salesforce and a read-only application grant for daily order totals. The two providers share pool encryption settings but have distinct ARNs. Permission to use one grants no access to the others.",
+ "每个 Provider 对应一个 OAuth 授权服务器的配置或一把 API 密钥。可用厂商模板处理 Okta、Microsoft Entra ID 等供应商的配置差异，也可以配置自定义 OAuth 提供商。应用仍需确定访问对象、所需权限范围和发起授权的用户。": "Each provider holds one OAuth server configuration or one API key. Vendor templates account for differences between providers such as Okta and Microsoft Entra ID. Custom OAuth configurations are also available. The application still chooses the resource, scopes, and user requesting access.",
+ "开发者实际会用到的五个 API": "Five APIs developers use",
+ "Credential Broker 的常用 API": "Common Credential Broker APIs",
+ "何时使用": "When to use it",
+ "调用目的": "What it does",
+ "准备用户授权": "Preparing a user grant",
+ "读取提供商配置，确定后续授权所需的信息。": "Reads the provider configuration to determine what the authorization flow needs.",
+ "用户需要登录或同意": "Sign-in or consent required",
+ "启动授权会话，由应用引导用户到外部系统完成授权。": "Starts a session so the application can direct the user to the external service for consent.",
+ "完成用户会话绑定": "Binding the session",
+ "将授权流程与发起请求的用户会话绑定，防止串用其他人的授权。": "Links the authorization flow to the initiating user’s session to prevent use of another person’s grant.",
+ "工具要调用 OAuth API": "Calling an OAuth API",
+ "按 Provider ARN 和授权类型取令牌。若流程要求用户同意，需先完成对应会话。": "Gets a token for the provider ARN and grant type. Complete any required consent session first.",
+ "工具只支持静态密钥": "Calling a key-only API",
+ "从 API Key 类型的 Provider 取得实际密钥，应用负责安全使用。": "Returns the actual key from an API key provider. The application must handle it securely.",
+ "这五个 API 按场景选用。机器间调用通常只需在运行时请求令牌。": "Choose the APIs for your flow. At runtime, machine-to-machine access typically needs only the token request.",
+ "查看每种流程要求的权限": "Permissions by grant type",
+ "一次请求，谁在签发令牌？": "Who issues the access token?",
+ "假设销售助手在 Lambda 上定时运行，要查询一个由 Okta 保护的销售 API。以下展示首次获取令牌的过程。缓存有效时，Broker 可以直接返回已有令牌。": "A scheduled sales assistant on Lambda queries a sales API protected by Okta. The diagram shows the first token request. Later requests can reuse a valid cached token.",
+ "销售助手向 Credential Broker 请求令牌，Broker 向 Okta 申请并取回令牌，助手使用令牌直接访问销售 API。": "The sales assistant requests a token from Credential Broker. Okta issues the token, the broker returns it, and the assistant calls the sales API directly.",
+ "AWS 账户": "AWS account",
+ "外部身份与业务系统": "External identity and business systems",
+ "销售助手": "Sales assistant",
+ "销售 API": "Sales API",
+ "1　用 IAM 身份请求令牌": "1   Request token with IAM",
+ "2　提交应用凭证": "2   Send client credentials",
+ "3　签发访问令牌": "3   Issue access token",
+ "4　返回短期令牌": "4   Return short-lived token",
+ "5　携带令牌直接发起业务请求": "5   Call the API directly with the token",
+ "销售助手 → Broker": "Sales assistant → Broker",
+ "用 IAM 角色的临时凭证签名，请求指定提供商的访问令牌。": "The assistant signs its token request with temporary IAM role credentials and specifies the provider.",
+ "使用已配置的应用凭证请求令牌。": "The broker requests a token using the configured client credentials.",
+ "授权服务器签发访问令牌。": "The authorization server issues the access token.",
+ "Broker → 销售助手": "Broker → Sales assistant",
+ "返回短期令牌，应用密钥由 Broker 保管。": "The broker returns the short-lived token and keeps the client secret.",
+ "销售助手 → 销售 API": "Sales assistant → Sales API",
+ "助手携带令牌直接调用销售 API。": "The assistant calls the sales API directly with the token.",
+ "两处关键的权限检查。": "Two separate access checks.",
+ "IAM 先判断助手能否通过指定 Provider 取令牌。销售 API 收到请求后，再根据令牌和自身权限规则决定可返回的数据。": "IAM checks whether the assistant may request a token from the selected provider. The sales API checks that token and applies its own rules to decide which data to return.",
+ "同一个销售助手，用谁的权限？": "Whose permissions apply?",
+ "选择授权场景": "Choose an authorization scenario",
+ "定时任务": "Scheduled job",
+ "用户授权": "User consent",
+ "代表用户": "On behalf of",
+ "每天生成团队报表 · Client Credentials": "Daily team reports · Client credentials",
+ "上午九点，定时任务触发助手。Broker 以预先注册的应用身份向 Okta 申请访问令牌，无需员工登录。外部 API 根据这个应用的权限返回销售数据。": "A scheduled job starts the assistant at 9 a.m. The broker requests an Okta token for a registered application. No employee needs to sign in. The external API returns data according to the application’s permissions.",
+ "权限归属": "Access belongs to",
+ "应用本身。只给它读取团队报表的权限，避免使用拥有全公司数据权限的服务账户。": "the application. Grant read access to team reports only. Avoid a service account with company-wide access.",
+ "首次连接个人 Salesforce 账户 · Authorization Code": "Connecting a Salesforce account · Authorization code",
+ "Alice 请助手整理待跟进的客户。应用发起授权会话，引导 Alice 在 Salesforce 完成授权。Broker 处理授权码交换、令牌保管和刷新，授权失效或被撤销后可能需要重新授权。": "Alice asks the assistant to find customers who need a follow-up. The application starts a session and directs Alice to Salesforce for consent. The broker exchanges the code, stores tokens, and refreshes them. If the grant expires or is revoked, Alice may need to authorize access again.",
+ "完成授权的用户。访问范围受用户权限和已同意的 OAuth 范围共同约束。": "the consenting user. Both the user’s permissions and approved OAuth scopes limit access.",
+ "员工用企业身份查询数据 · On-Behalf-Of": "Querying data with an enterprise identity · On behalf of (OBO)",
+ "Alice 和 Bob 登录同一个助手。应用分别建立具有已验证用户身份的 IAM 会话，Broker 再向支持委托的授权服务器换取保留用户身份的令牌。外部系统可分别执行两人的数据访问规则。": "Alice and Bob sign in to the same assistant. The app creates separate IAM sessions with verified identities. The broker exchanges tokens with a server that supports delegation. The downstream service can now apply each user’s data permissions.",
+ "被代表的用户。应用需要按用户隔离会话和令牌。仅靠共享执行角色或提示词里的用户名，无法证明用户身份。": "the represented user. Isolate sessions and tokens by user. A shared execution role or a username in a prompt cannot prove who signed in.",
+ "令牌到期后，助手需要重新登录吗？": "Does token expiry require another sign-in?",
+ "工具在需要访问时向 Broker 请求令牌。有效缓存可以直接复用。按": "Tools request a token when needed. The broker can reuse a valid cached token. According to the",
+ "GetOAuthToken API 说明": "GetOAuthToken API reference",
+ "，访问令牌最多缓存一小时，若令牌更早到期，缓存也随之失效。缓存到期不会改变令牌本身的有效期。": ", it caches tokens for up to an hour or until expiry, whichever comes first. Eviction does not change the token’s lifetime.",
+ "机器间调用可用应用凭证重新申请。用户委托流程若仍有有效的刷新凭证，Broker 可代为刷新。用户撤销授权、刷新失败或外部服务要求再次同意时，应用仍需引导用户恢复授权。": "Machine clients can request a new token with their credentials. For delegated access, the broker can use a valid refresh token. If the user revokes access, refresh fails, or the service requires fresh consent, the application must guide the user through authorization again.",
+ "共用一个角色，为什么能查到不同的数据？": "How can users sharing a role see different data?",
+ "Alice 属于财务部，Bob 属于销售部。两人对企业助手提出同一个问题“上季度华东区收入是多少？”假设数据平台只允许 Alice 查看成本与利润明细，Bob 只能看销售汇总。权限差异在哪里生效？": "Alice works in Finance and Bob in Sales. Both ask the same assistant, “What was East China’s revenue last quarter?” Suppose Alice can see costs and margins while Bob can see only sales totals. Where does the platform enforce that difference?",
+ "相同助手用不同用户会话换取各自的令牌": "One assistant uses separate sessions to obtain a token for each user",
+ "Alice · 财务部": "Alice in Finance",
+ "企业登录验证 Alice": "Corporate sign-in verifies Alice",
+ "Data Agent · Alice 的会话": "Data agent with Alice’s session",
+ "Broker 为 Alice 换取下游令牌": "The broker gets a token for Alice",
+ "允许查看财务明细": "Financial details allowed",
+ "由数据平台校验 Alice 的权限": "The platform checks Alice’s permissions",
+ "Bob · 销售部": "Bob in Sales",
+ "企业登录验证 Bob": "Corporate sign-in verifies Bob",
+ "Data Agent · Bob 的会话": "Data agent with Bob’s session",
+ "Broker 为 Bob 换取下游令牌": "The broker gets a token for Bob",
+ "仅允许销售汇总": "Sales totals only",
+ "由数据平台校验 Bob 的权限": "The platform checks Bob’s permissions",
+ "反例 · 两人共用应用凭证": "Risk of shared app credentials",
+ "无终端用户身份": "No end-user identity",
+ "以服务账户身份取令牌": "One service account token",
+ "下游只看到同一个应用主体": "The API sees a single application identity",
+ "两人可能得到相同结果": "Both may see the same data",
+ "高权限服务账户可能暴露明细": "Excess privileges can expose details",
+ "用户身份怎么进入 IAM 会话？": "How does the user’s identity reach the IAM session?",
+ "Broker 根据签署请求的 AWS 凭证识别用户。应用必须为每位用户创建携带可信身份信息的会话。企业登录时使用的 IdP 和对外签发令牌的服务器可以不同，但下游必须支持对应的委托和身份映射。": "The broker identifies the user from the AWS credentials that sign the request. The app must create a session with trusted identity context for each user. The sign-in IdP and the external token issuer may differ. The target system must support the chosen delegation flow and identity mapping.",
+ "路径一　IAM 联合身份": "Option 1  IAM federation",
+ "员工经企业 OIDC 或 SAML 登录应用。应用用用户的 ID Token 或 SAML 断言调用": "Employees sign in through OIDC or SAML. The app exchanges the user’s ID token or SAML assertion using",
+ "或": "or",
+ "，取得携带签发者和用户标识的角色会话，再用这个会话调用 Broker。": ". It calls the broker with the resulting role session, which carries the issuer and user identifier.",
+ "路径二　IAM Identity Center": "Option 2  IAM Identity Center",
+ "应用通过": "The app calls",
+ "获取用户令牌，再把其中的身份上下文传给": "to get a user token, then passes its identity context to",
+ "，建立增强身份会话。从 Identity Center 进行令牌交换时，Provider Pool 还需关联对应的 Identity Center 实例，并配置所需授权。": "to create an identity-enhanced session. For token exchange from Identity Center, associate the pool with the relevant instance and configure the required grants.",
+ "用户同意和代表用户执行有什么区别？": "How does consent relate to delegation?",
+ "授权码流程解决用户如何同意应用访问某个账户。代表用户执行（OBO）解决助手如何把已验证用户的身份带到下游 API。两者可以衔接。例如，先完成用户授权，再将所得令牌交换为特定下游服务接受的令牌。能否这样做取决于外部授权服务器和 Provider 支持的流程。": "An authorization code grant lets users consent to an app accessing their account. On-behalf-of access carries a verified identity to a downstream API. These flows can work together. A user can grant consent first, then the broker can exchange the resulting token for one accepted by another service, if the provider and authorization server support that exchange.",
+ "验证隔离的办法": "Test user isolation.",
+ "先让 Alice 查询明细，再让 Bob 在同一个运行实例上重复查询。预期 Bob 仍受销售权限限制。若 Bob 获得 Alice 的结果，要一起排查 IAM 会话、应用令牌缓存和业务结果缓存。任何一处跨用户复用都可能造成数据泄露。": "Have Alice request a detailed report, then have Bob repeat the query on the same instance. Bob should see only sales totals. If he receives Alice’s results, check IAM sessions, token caches, and cached query results. Sharing any of them across users can leak data.",
+ "AWS 指南 · 用户会话与令牌交换": "AWS guide to user sessions and token exchange",
+ "分清执行任务的智能体和发起任务的人": "Which agent acted, and for whom?",
+ "假设 Finance Agent、Sales Agent 和 Support Agent 共用一个 IAM 角色。角色名能说明本次请求使用哪组权限，但数据所有者还想知道两件事。是哪个智能体发起的调用？它在代表哪位员工？这两条信息分别影响资源授权和用户数据隔离。": "Finance, sales, and support agents share an IAM role. The role identifies the permissions in use. Data owners also need to know which agent made the call and which employee it represents. The first helps restrict access by workload. The second helps isolate each person’s data.",
+ "用运行时身份识别具体的工作负载": "Identifying workloads at runtime",
+ "Agent and Workload Identity 允许组织定义统一的身份命名空间。管理员通过模板指定哪些工作负载可以获得哪类标识，运行环境证明工作负载的部署信息，AWS 再签发可验证的身份。标识可以细到某个应用、实例或会话，取决于模板采用哪些属性。": "Agent and Workload Identity gives an organization a common namespace. Administrators use templates to define which workloads qualify for each identity. The runtime attests to deployment details and AWS issues a verifiable identity. Template attributes determine whether it identifies an application, instance, or session.",
+ "共用角色时的身份授权示例": "Access policies for agents sharing a role",
+ "共用角色的助手": "Agent sharing the role",
+ "示例 SPIFFE 标识": "Example SPIFFE ID",
+ "对财务 S3 存储桶的预期访问": "Expected access to the Finance S3 bucket",
+ "允许读取授权范围内的财务报表。": "May read financial reports within its authorized scope.",
+ "只能访问销售数据，不允许读取该财务桶。": "May access sales data only. No access to this bucket.",
+ "职责限定在客户支持系统，不允许读取该财务桶。": "Limited to support systems. No access to this bucket.",
+ "示例假定已经配置相应的允许和拒绝规则。SPIFFE 标识本身不会授予权限。": "This example assumes the relevant allow and deny rules are in place. A SPIFFE ID alone grants no permissions.",
+ "在 AWS 内限制访问": "Restrict access inside AWS",
+ "身份附加到角色会话。策略可同时匹配": "IAM adds identity to the role session. Policies can match both",
+ "与": "and",
+ "，确保标识来自预期签发方。检查其他授权路径，避免角色已有的广泛权限绕过限制。CloudTrail 中的会话记录可用于追查调用者。": "to verify the identifier and its issuer. Review other grants for overly broad access through the role. Use CloudTrail session records to trace the caller.",
+ "在 AWS 外证明身份": "Prove identity outside AWS",
+ "支持 SPIFFE 的服务可以验证短期 JWT 身份令牌（JWT-SVID）或 X.509 身份证书（X.509-SVID）。例如内部服务网格可以通过证书进行双向 TLS 认证。若 SaaS 要求由自己的授权服务器签发访问令牌，就需要考虑外部 OAuth 流程。": "SPIFFE-aware services can verify short-lived JWTs (JWT-SVIDs) or X.509 certificates (X.509-SVIDs). An internal service mesh might use certificates for mutual TLS. A SaaS vendor that requires its own access tokens calls for an external OAuth flow.",
+ "智能体与工作负载身份预览支持 EKS、Bedrock AgentCore Runtime 和 Gateway。": "The identity preview supports EKS, Bedrock AgentCore Runtime, and AgentCore Gateway.",
+ "查看运行时身份示例": "See runtime identity examples",
+ "。这个支持范围与 Broker 可用的计算环境不同。": ". Credential Broker supports a different set of compute environments.",
+ "换个方向看 EMA，员工如何让外部助手访问 AWS？": "How does an external assistant access AWS through EMA?",
+ "员工使用企业账户登录助手。企业 IdP 检查员工和应用是否有权访问目标 AWS MCP Server，签发短期授权断言（ID-JAG）。助手将断言交给 AWS Sign-In。AWS STS 验证签发者、受众与角色信任关系，AWS Sign-In 检查": "An employee signs in to the assistant with a corporate account. The IdP verifies that the employee and application may access the target AWS MCP Server, then issues a short-lived authorization assertion (ID-JAG). The assistant sends it to AWS Sign-In. AWS STS validates the issuer, audience, and role trust. AWS Sign-In checks",
+ "权限后签发访问令牌。": "before issuing an access token.",
+ "助手随后携带令牌访问 AWS MCP Server。即使员工获准接入，读取 S3、修改基础设施等动作仍受 AWS 角色和组织策略约束。": "The assistant uses the token to call AWS MCP Server. AWS role and organization policies still limit actions such as reading S3 objects or modifying infrastructure.",
+ "查看 EMA 授权流程": "Follow the EMA authorization flow",
+ "如何限制智能体获取凭证的权限": "Limit which credentials an agent can obtain",
+ "以定时报表为例，最小授权需要同时配置 AWS 侧的凭证访问权限和外部 API 侧的数据权限。两边由不同的策略控制。": "For scheduled reports, apply least privilege in two places. AWS policies control which credentials the agent can obtain. The external API controls which data those credentials can access.",
+ "从外部应用到 IAM 角色": "From external app to IAM role",
+ "在外部 IdP 注册应用。": "Register the app with the external IdP.",
+ "为报表任务启用 Client Credentials，并将应用权限限制在所需的只读范围。": "Enable the client credentials grant for reporting and request only the necessary read scopes.",
+ "创建 Credential Provider Pool。": "Create a credential provider pool.",
+ "池统一管理提供商和缓存令牌的加密设置。按需关联 IAM Identity Center。": "The pool groups providers and defines encryption settings for cached tokens. Associate IAM Identity Center if needed.",
+ "在池内配置 Credential Provider。": "Configure a provider in the pool.",
+ "使用厂商模板或自定义 OAuth 配置，指定授权服务器和应用凭证。Client Secret 由 Secrets Manager 保存。": "Use a vendor template or custom OAuth settings to specify the server and client credentials. Secrets Manager stores the client secret.",
+ "给执行角色授权。": "Grant access to the execution role.",
+ "将取令牌权限限定到具体 Provider 的 ARN，应用再用 SigV4 签名调用 Broker。": "Scope token access to the provider ARN. The app signs calls to the broker with SigV4.",
+ "策略片段 · 只允许向指定提供商取令牌": "Policy example for a single provider",
+ "IAM 权限语句示例": "Example IAM permission statement",
+ "这是 IAM 策略中的一条": "This is one IAM policy",
+ "，ARN 为示例值。若 Broker 需要代读客户持有的密钥，需另配 Secrets Manager 权限，可用": "with a sample ARN. If the broker reads a customer-owned secret, grant the required Secrets Manager permissions separately. Use",
+ "将读取路径限定为": "to restrict reads to requests made through",
+ "。": ".",
+ "查看完整配置": "Full configuration",
+ "不同授权方式下，应用能拿到什么？": "Which credentials reach the application?",
+ "凭证与权限边界": "Credentials and authorization boundaries",
+ "方式": "Method",
+ "返回给应用的凭证": "Credential returned",
+ "需要额外注意的权限边界": "What to check",
+ "代表应用的访问令牌": "Access token for the app",
+ "应用不接触 OAuth 客户端密钥。令牌的权限取决于外部服务为该应用授予的范围。": "The app never handles the OAuth client secret. The external service limits the app’s scopes.",
+ "代表授权用户的访问令牌": "Access token for the consenting user",
+ "还需允许发起 OAuth 会话、完成会话绑定及读取提供商配置。确保发起授权和完成授权的是同一用户。": "Grant permission to start and bind an OAuth session and read the provider configuration. The same user must initiate and complete consent.",
+ "保留用户身份的下游访问令牌": "Downstream token preserving user identity",
+ "外部 IdP 需要支持相应的委托流程。使用带用户身份的会话，避免跨用户复用令牌。": "The IdP must support delegation. Use sessions with user context and never reuse tokens across users.",
+ "静态 API Key": "Static API key",
+ "原始 API 密钥": "The API key itself",
+ "使用": "Call",
+ "。集中保管不会缩短密钥有效期，应用仍需防止密钥泄露。": ". Central storage does not shorten the key’s lifetime. The app must prevent disclosure.",
+ "安全边界": "Protect credentials in the tool.",
+ "拿到令牌后，助手可以在授权范围内直接调用业务 API。建议让工具代码持有凭证，避免将其写入提示词或日志。导出数据、修改记录等高风险动作仍需在工具或业务系统中单独控制。": "Once it has a token, the assistant can call the API directly within its scope. Keep credentials in tool code and out of prompts and logs. Require separate controls for sensitive actions such as exporting data or modifying records.",
+ "什么时候该选 Credential Broker？": "When should you choose Credential Broker?",
+ "先看目标系统接受谁签发的凭证，再看智能体运行在哪里。例如，同一个助手可以用 IAM 角色读取 S3，再通过 Broker 获取 Salesforce 访问令牌。": "Start with the issuers the target system trusts, then consider where the agent runs. The same assistant can read S3 with an IAM role and get a Salesforce token through the broker.",
+ "AWS 身份服务选型": "Choosing an AWS identity service",
+ "需求": "Requirement",
+ "优先考虑": "First choice",
+ "选择依据": "Why it fits",
+ "访问 S3 等 AWS 资源": "Access AWS resources such as S3",
+ "通过角色会话取得临时 AWS 凭证，访问由 IAM 策略控制的服务。": "Role sessions provide temporary AWS credentials for services governed by IAM policies.",
+ "对方接受 AWS 签发的 JWT": "The target accepts AWS-issued JWTs",
+ "外部服务可以验证 AWS 身份时，优先考虑直接联合身份，避免保存长期客户端密钥。": "Use direct federation when the service can verify AWS identity. This avoids storing a long-lived client secret.",
+ "外部系统要求自己的 OAuth 令牌或 API 密钥": "The service requires its own OAuth token or API key",
+ "适合 Lambda、ECS、EKS、EC2 上的应用。对接既有 IdP 或 SaaS，集中管理凭证获取与 OAuth 生命周期。": "Lambda, ECS, EKS, and EC2 workloads can centralize token acquisition and refresh with an existing IdP or SaaS provider.",
+ "在 Bedrock AgentCore 上开发智能体": "Build agents on Bedrock AgentCore",
+ "AWS 建议继续使用 AgentCore Identity 的凭证提供商和令牌保管功能。": "AWS recommends continuing to use AgentCore Identity credential providers and the token vault.",
+ "只需保存和轮换密钥": "Store and rotate secrets",
+ "适用于直接保管数据库密码等秘密。若需要用户同意、OAuth 令牌交换及刷新，可由 Broker 处理。": "Store secrets such as database passwords. The broker can handle consent, OAuth token exchange, and refresh when needed.",
+ "企业授权员工的智能体访问 AWS MCP Server": "Authorize an employee’s agent to use AWS MCP Server",
+ "企业 IdP 决定谁可接入，IAM 约束其 AWS 操作。这条访问路径的目标是 AWS。": "The enterprise IdP controls admission. IAM governs actions in AWS, the destination in this flow.",
+ "STS、Secrets Manager 和 Broker 分别交付什么？": "What do STS, Secrets Manager, and the broker provide?",
+ "AWS STS 签发临时身份凭证。": "AWS STS issues temporary credentials.",
+ "例如 Lambda 通过执行角色获得临时 AWS 访问密钥和会话令牌，SDK 用它们签署 AWS 请求。调用 Broker 本身也可以使用这些凭证，但不能直接把这组密钥当作 Salesforce 的 OAuth 令牌。": "A Lambda execution role provides temporary keys and a session token. The SDK uses them to sign AWS requests, including calls to Credential Broker. Salesforce cannot use those keys as an OAuth token.",
+ "Secrets Manager 保管秘密。": "Secrets Manager stores secrets.",
+ "它可以保存客户端密钥、API 密钥或数据库密码，并支持密钥轮换。若应用自己读出 OAuth 客户端密钥，开发团队仍需处理用户授权、换取令牌和管理刷新状态。轮换客户端密钥和刷新用户访问令牌是两件不同的事。": "It can store and rotate client secrets, API keys, and database passwords. If an app reads its OAuth client secret directly, the team still needs to handle consent, token exchange, and refresh. Rotating a client secret and refreshing a user token are separate tasks.",
+ "Credential Broker 取得外部系统认可的凭证。": "Credential Broker obtains credentials the target accepts.",
+ "它可以使用 Secrets Manager 保存的客户端密钥代表应用与授权服务器交互。对于 OAuth，代码通常只拿到访问令牌。对静态 API 密钥，代码仍然会拿到密钥本身。": "It can use a client secret in Secrets Manager to contact an authorization server for the app. With OAuth the app typically gets just the access token. With static keys it receives the key itself.",
+ "可以把它理解为“第三方系统的 STS”吗？": "Is this like STS for third-party services?",
+ "从开发体验看，两者都允许应用按需取凭证。但在信任关系上，STS 自己签发 AWS 凭证，Broker 帮应用向其他签发者申请凭证。排查权限问题时，必须分清签发者和取用者。": "Both let applications request credentials on demand. Their trust models differ. STS issues AWS credentials directly, while the broker requests credentials from another issuer. Identify the issuer and the caller separately when diagnosing access failures.",
+ "继续比较出站身份联合与 AgentCore Identity": "Compare outbound federation and AgentCore Identity",
+ "两个容易混淆的选型问题": "Two decisions that depend on your architecture",
+ "外部系统能验证 AWS 身份，还需要 Broker 吗？": "If the service trusts AWS, do you need the broker?",
+ "假设公司维护一个内部 API，可以自行配置可信签发者。此时，AWS 建议优先考虑 IAM 出站身份联合。若连接的是一家只接受自有令牌的 SaaS，就要遵循该厂商的授权流程。选择取决于目标服务愿意信任谁。": "For an internal API where you control trusted issuers, AWS recommends considering IAM outbound identity federation first. A SaaS platform that accepts only its own tokens requires its own authorization flow. The deciding factor is which issuer the target trusts.",
+ "出站身份联合与代理获取外部令牌的区别": "Outbound identity federation compared with brokered external credentials",
+ "出站身份联合": "Outbound federation",
+ "工作负载调用 GetWebIdentityToken": "Workload calls GetWebIdentityToken",
+ "AWS STS 签发 JWT": "AWS STS issues a JWT",
+ "限定外部服务受众": "The audience is the target service",
+ "外部服务验证 AWS 身份": "The service verifies AWS identity",
+ "事先配置对 AWS 签发者的信任": "It already trusts the AWS issuer",
+ "工作负载调用 GetOAuthToken": "Workload calls GetOAuthToken",
+ "外部授权服务器签发令牌": "External server issues the token",
+ "Broker 取得、缓存并返回令牌": "The broker caches and returns it",
+ "SaaS 验证认可的令牌": "SaaS validates the token",
+ "沿用现有 OAuth 授权体系": "It uses its existing OAuth trust",
+ "出站联合可以省去长期客户端密钥，代价是对方须建立并维护对 AWS 签发者的信任。使用 Broker 时，通常要在外部服务注册 OAuth 客户端并配置授权范围，但不必要求每家 SaaS 都增加一个 AWS 信任源。": "Federation avoids a long-lived client secret, but the service must maintain trust in the AWS issuer. With the broker, you typically register an OAuth client and configure scopes at the external service. Vendors can keep their existing trusted issuers.",
+ "查看出站联合的前置条件": "Outbound federation prerequisites",
+ "已经用了 AgentCore Identity，还要迁移吗？": "Should existing AgentCore Identity users migrate?",
+ "两者都能托管外部凭证、处理 OAuth 用户授权和刷新，并支持 API 密钥。对既有 AgentCore 应用，AWS 当前的建议是继续使用 AgentCore Identity。先确认真正调用第三方 API 的组件运行在哪里，再决定由谁管理凭证。": "Both services manage external credentials, OAuth consent, token refresh, and API keys. AWS recommends that existing AgentCore apps keep using AgentCore Identity. Locate the component that actually calls the third-party API before deciding where to manage credentials.",
+ "AgentCore Identity 与 Credential Broker": "AgentCore Identity compared with Credential Broker",
+ "维度": "Dimension",
+ "开发上下文": "Intended use",
+ "AgentCore 智能体及其工具的身份和访问管理。": "Identity and access for AgentCore agents and tools.",
+ "一般 AWS 工作负载的对外凭证管理，也适用于不使用大模型的后台任务。": "External credentials for AWS workloads, including background jobs that use no language model.",
+ "既有集成": "Integration",
+ "通过 AgentCore 的凭证提供商和令牌库连接外部系统。": "AgentCore credential providers and token vault.",
+ "用 IAM 签名调用 Broker，按池和提供商 ARN 配置权限。": "IAM-signed broker requests with permissions scoped to pool and provider ARNs.",
+ "示例选择": "Example",
+ "在 AgentCore Runtime 内直接访问 Salesforce，沿用现有 AgentCore 授权链路。": "Keep the existing AgentCore grant when AgentCore Runtime calls Salesforce directly.",
+ "独立的 ECS 同步任务或 Lambda 工具自行调用 SaaS，评估使用 Broker。": "Consider the broker for an independent ECS sync job or Lambda tool calling SaaS directly.",
+ "混合架构建议": "For hybrid architectures.",
+ "若 AgentCore 把查询交给 Lambda 工具，先确定由哪一侧取得并使用凭证。如果由 Lambda 代表员工发起请求，还要设计可信的用户会话传递。仅转发用户名，无法把 AgentCore 的用户授权自动带进 Lambda。": "If AgentCore delegates a query to Lambda, decide which component obtains and uses the credential. Lambda needs a trusted user session to act on an employee’s behalf. Passing only a username cannot transfer that person’s authorization.",
+ "AgentCore Identity 的令牌库": "AgentCore Identity token vault",
+ "AWS 对 AgentCore 用户的建议": "AWS guidance for AgentCore users",
+ "企业案例｜一次跨系统的销售分析": "Case study | Sales analysis across three systems",
+ "Alice 让部署在 EKS 的销售助手分析本季度哪些商机可能延期。助手同时需要 S3 上的销售计划、内部订单 API 和 Salesforce 的商机记录。下面是一种参考设计，假设内部 API 信任 AWS 签发的 JWT，Salesforce 已配置用户授权。": "Alice asks an EKS sales assistant which deals might slip this quarter. It needs a plan in S3, an internal orders API, and Salesforce opportunities. This example assumes the API trusts AWS-issued JWTs and Salesforce has user authorization configured.",
+ "企业销售助手访问三种系统的参考架构": "Reference architecture for a sales assistant accessing three systems",
+ "Alice 发起任务": "Alice starts a task",
+ "企业 IdP 验证员工身份": "The corporate IdP verifies her identity",
+ "运行时身份、IAM 角色、用户上下文": "Runtime identity, IAM role, user context",
+ "按任务选择工具": "Choose a tool for each task",
+ "每个工具单独限定权限": "Limit each tool’s permissions separately",
+ "读取团队目标": "Read team targets",
+ "团队共享计划": "Shared sales plan",
+ "IAM 角色临时凭证": "Temporary role credentials",
+ "结合工作负载标识限制读取前缀": "Restrict the prefix by workload ID",
+ "仅允许销售计划目录": "Sales plan prefix only",
+ "核对订单进度": "Check order status",
+ "应用级只读查询": "Read-only application query",
+ "取得面向订单服务的 AWS JWT": "Request an AWS JWT for the orders API",
+ "内部订单 API": "Internal orders API",
+ "验证签发者、受众与调用主体": "Verify issuer, audience, and subject",
+ "查询个人负责的商机": "Find Alice’s opportunities",
+ "使用 Alice 的用户会话": "Use Alice’s session",
+ "取得经 Alice 授权的访问令牌": "Get a token authorized by Alice",
+ "按用户权限返回商机记录": "Return records Alice can access",
+ "汇总结果时还要再检查一次。": "Check access again when combining results.",
+ "如果应用级工具能读取整个团队的数据，而 Alice 只允许看其中一部分，助手必须在把数据交给模型前执行用户级过滤。Salesforce 的用户授权不会自动缩小 S3 或订单 API 的权限。": "If a tool can read the whole team’s data but Alice can access only a subset, the assistant must filter records for Alice before sending them to the model. Her Salesforce permissions do not automatically restrict S3 or the orders API.",
+ "上线之前，用四个问题验收": "Four checks before deployment",
+ "谁在执行？": "Which workload acted?",
+ "在共享角色下分别运行销售和财务助手。检查 CloudTrail 记录能否追溯到预期工作负载，并验证销售助手无法读取财务目录。": "Run the sales and finance assistants under the shared role. Trace each workload in CloudTrail and verify that the sales assistant cannot read the finance prefix.",
+ "谁有权拿到凭证？": "Who can obtain credentials?",
+ "让销售助手请求一个无关 Provider 的令牌，并尝试直接读取受限制的客户端密钥。两次请求都应被拒绝。": "Have the sales assistant request a token from an unrelated provider and read a restricted client secret directly. Both requests should fail.",
+ "员工授权失效后怎么办？": "What if the grant expires?",
+ "验证外部系统拒绝令牌或要求重新授权时，工具停止该次访问，提示用户恢复授权，避免自动改用权限更大的应用账户。": "When a service rejects a token or requires new consent, the tool should stop and ask the user to authorize access again. Never fall back to a more privileged account.",
+ "谁接收最终结果？": "Who receives the results?",
+ "确认缓存按用户和权限范围隔离，日志不含令牌，含个人商机的结果不会被写入团队共享报表。": "Isolate caches by user and scope, exclude tokens from logs, and keep personal opportunity data out of shared team reports.",
+ "架构判断": "Division of responsibilities.",
+ "Credential Broker 让多个工作负载复用同一套外部凭证管理机制。IAM 管理谁可以取得哪份凭证，外部系统管理凭证能访问什么，应用负责把用户、工具和最终数据接收者对应起来。": "Multiple workloads can share one system for managing external credentials. IAM determines who can obtain them. External systems decide what the credentials allow. The application connects each user and tool to the intended recipient of the data.",
+ "预览范围与延伸阅读": "Preview availability and further reading",
+ "AWS 官方资料": "AWS documentation and announcements",
+ "2026 年 11 月，AWS 宣布 Credential Broker 公开预览。12 月，AWS 发布智能体与工作负载身份预览，并将上述能力纳入 IAM for Agents。按发布公告，Broker 在所有 AWS 商业区域提供，预览期间服务本身不额外收费。功能、区域和费用可能随预览进展调整。": "AWS announced the public preview of Credential Broker in November 2026. The December launch of agent and workload identity placed these capabilities under IAM for Agents. AWS announced availability in all commercial Regions at no additional charge during preview. Features, availability, and pricing may change.",
+ "Credential Broker 发布公告": "Credential Broker launch announcement",
+ "智能体与工作负载身份发布公告": "Agent and workload identity launch",
+ "IAM for Agents 产品概览": "IAM for Agents overview",
+ "Credential Broker 使用指南与选型建议": "Credential Broker guide and recommendations",
+ "凭证提供商、池与身份上下文": "Providers, pools, and identity context",
+ "代表用户执行令牌交换": "Token exchange on behalf of a user",
+ "Credential Broker 的 IAM 权限": "IAM permissions for Credential Broker",
+ "智能体与工作负载身份": "Agent and workload identity",
+ "使用工作负载身份限制访问": "Controlling access by workload identity",
+ "企业管理的智能体授权（EMA）": "Enterprise-managed authorization (EMA)",
+ "从 Lambda 到 Okta 的完整配置": "Setting up Lambda access through Okta",
+ "GetOAuthToken 缓存与授权类型": "GetOAuthToken caching and grant types",
+ "出站身份联合与 GetWebIdentityToken": "Outbound federation and GetWebIdentityToken",
+ "AgentCore Identity 凭证保管与刷新": "AgentCore Identity token storage and refresh",
+ "AWS 安全博客 · 工作负载身份架构": "AWS Security Blog on workload identity",
+ "AWS Sign-In 与 MCP 授权流程": "AWS Sign-In and MCP authorization",
+ "阅读时容易混淆的四个概念": "Four terms used in this report",
+ "术语速查": "Glossary",
+ "概念": "Term",
+ "回答的问题": "Question",
+ "在报告示例中的含义": "Meaning in the examples",
+ "主体 Subject": "Subject",
+ "令牌或身份描述谁？": "Who does the token identify?",
+ "自主任务可以是应用，用户委托任务可保留 Alice 的身份。只看角色名无法得知全部信息。": "An autonomous job can represent an app. A delegated task can preserve Alice’s identity. The role name alone does not tell the whole story.",
+ "签发者 Issuer": "Issuer",
+ "谁证明这个身份？": "Who attests to the identity?",
+ "同名主体可能来自不同组织，校验身份时应同时确认可信签发者。": "Different organizations can use the same subject name. Verify the trusted issuer as well.",
+ "受众 Audience": "Audience",
+ "令牌是给谁使用的？": "Which service should accept the token?",
+ "给订单 API 的令牌不应被另一个不相关的 API 接受。": "A token intended for the orders API should be rejected by an unrelated service.",
+ "授权范围 Scope": "Scope",
+ "请求获准做哪些事？": "What operations are authorized?",
+ "只读范围可限制写入能力。用户究竟能读哪些记录，还要看外部系统的数据权限。": "A read-only scope can restrict writes. The external system still decides which records the user may read.",
+ "依据 AWS 公开资料整理，示例用于说明架构与权限边界。": "Based on public AWS materials. Examples illustrate architecture and access boundaries.",
+ "返回顶部 ↑": "Back to top ↑",
+ "报告语言": "Report language"
+};
+const entries = [];
+const walker = document.createTreeWalker(document, NodeFilter.SHOW_TEXT);
+while (walker.nextNode()) {
+  const node = walker.currentNode;
+  const original = node.data;
+  const english = translations[original.trim()];
+  if (typeof english !== 'string') continue;
+  const pad = node.previousSibling && !/^[.,]/.test(english) ? ' ' : '';
+  const end = node.nextSibling ? ' ' : '';
+  entries.push({node, zh:original, en:pad + english + end});
+}
+for (const el of document.querySelectorAll('[aria-label]')) {
+  const node = el.getAttributeNode('aria-label');
+  const en = translations[node.value];
+  if (en) entries.push({node, zh:node.value, en});
+}
+function refreshTableLabels(){
+  for (const table of document.querySelectorAll('table')) {
+    const labels = [...table.querySelectorAll('thead th')].map(cell => cell.textContent);
+    for (const cell of table.querySelectorAll('td')) cell.dataset.label = labels[cell.cellIndex];
+  }
+}
+function changeLanguage(lang) {
+  if (document.documentElement.lang === lang) return;
+  const header = document.querySelector('header');
+  const edge = header.offsetHeight + 6;
+  const anchor = [...document.querySelectorAll('main h1,main h2,main h3,main p,main .lane,main tr,main li,main .casehead, main figure,main .role')].find(el=>el.getBoundingClientRect().bottom > edge);
+  const offset = anchor && scrollY > 0 ? anchor.getBoundingClientRect().top - header.offsetHeight : null;
+  document.documentElement.lang = lang;
+  for (const entry of entries) entry.node.nodeValue = lang === 'en' ? entry.en : entry.zh;
+  for (const button of languageButtons) button.setAttribute('aria-pressed',String(button.lang === lang));
+  refreshTableLabels();
+  if (offset !== null) scrollBy(0, anchor.getBoundingClientRect().top - header.offsetHeight - offset);
+  markSection();
+}
+languageButtons.forEach(button=>button.addEventListener('click',()=>changeLanguage(button.lang)));
+refreshTableLabels();
+const buttons = document.querySelectorAll('.actions button');
+function selectScenario(active) {
+  for (const button of buttons) {
+    button.setAttribute('aria-pressed', String(button === active));
+    document.getElementById(button.getAttribute('aria-controls')).hidden = button !== active;
+  }
+}
+buttons.forEach(button => button.addEventListener('click', () => selectScenario(button)));
+selectScenario(buttons[0]);
+document.querySelector('.actions').hidden = false;
+const links = document.querySelectorAll('nav a');
+function markSection(){
+  let current = links[0];
+  for (const link of links) {
+    if (document.querySelector(link.hash).getBoundingClientRect().top <= document.querySelector("header").offsetHeight + 40) current = link;
+    link.removeAttribute('aria-current');
+  }
+  current.setAttribute('aria-current','location');
+}
+addEventListener('scroll', markSection, {passive:true});
+markSection();
+</script>
+</body></html>
